@@ -1,66 +1,77 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# 🏘️ ManageRT - Sistem Informasi Manajemen Rukun Tetangga (RT)
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+**ManageRT** adalah aplikasi berbasis web yang dirancang khusus untuk mendigitalisasi dan mempermudah seluruh proses administrasi serta keuangan di tingkat Rukun Tetangga (RT). Aplikasi ini menghubungkan Pengurus RT dan Warga dalam satu platform yang transparan, cepat, dan mudah diakses.
 
-## About Laravel
+## ✨ Fitur Utama
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+- **Sistem Multi-Hak Akses (Multi-Role):** Terbagi menjadi Superadmin (Ketua RT), Admin (Sekretaris), Bendahara, dan Warga.
+- **Manajemen Data Warga:** Pendataan terstruktur per Kartu Keluarga (KK) dengan fitur pengurutan warga baru dan verifikasi satu klik.
+- **Manajemen Keuangan & Smart Billing:** *Generate* tagihan massal otomatis, fitur *upload* bukti bayar oleh warga, dan verifikasi oleh Bendahara.
+- **Pengajuan Surat Mandiri:** Layanan mandiri bagi warga untuk mengajukan surat pengantar (KTP, Domisili, dll) secara *online*.
+- **Laporan Otomatis:** Pembuatan dan pencetakan Laporan Keuangan serta Surat Pengantar dalam format PDF.
+- **Direktori UMKM:** Wadah bagi warga untuk saling mempromosikan usahanya di lingkungan RT.
+- **Dashboard Interaktif:** Visualisasi data demografi dan metrik tren kas RT menggunakan grafik dinamis.
+- **Log Aktivitas & Pencadangan:** Fitur keamanan tingkat lanjut untuk memantau riwayat aktivitas pengguna dan *backup database*.
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+## 💻 Teknologi yang Digunakan
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+- **Backend:** PHP 8.1, Laravel 10
+- **Database:** MySQL
+- **Frontend:** Laravel Blade, Tailwind CSS v4, Alpine.js
+- **Library Tambahan:**
+  - `spatie/laravel-activitylog` (Pencatatan aktivitas)
+  - `barryvdh/laravel-dompdf` (Cetak dokumen PDF)
+  - `SweetAlert2` (Dialog konfirmasi interaktif)
+  - `Chart.js` (Visualisasi data)
 
-## Learning Laravel
+## 🚀 Cara Instalasi (Local Development)
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+Ikuti langkah-langkah di bawah ini untuk menjalankan aplikasi ManageRT di mesin lokal Anda:
 
-You may also try the [Laravel Bootcamp](https://bootcamp.laravel.com), where you will be guided through building a modern Laravel application from scratch.
+1. **Clone Repository**
+   ```bash
+   git clone https://github.com/RikyRidwan/manage-rt.git
+   cd manage-rt
+   ```
 
-If you don't feel like reading, [Laracasts](https://laracasts.com) can help. Laracasts contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+2. **Install Dependensi PHP & Node.js**
+   ```bash
+   composer install
+   npm install
+   ```
 
-## Laravel Sponsors
+3. **Pengaturan Environment**
+   Salin file `.env.example` menjadi `.env` dan sesuaikan konfigurasi *database* Anda.
+   ```bash
+   cp .env.example .env
+   ```
 
-We would like to extend our thanks to the following sponsors for funding Laravel development. If you are interested in becoming a sponsor, please visit the [Laravel Partners program](https://partners.laravel.com).
+4. **Generate Application Key**
+   ```bash
+   php artisan key:generate
+   ```
 
-### Premium Partners
+5. **Migrasi Database & Seeding (Data Awal)**
+   ```bash
+   php artisan migrate --seed
+   ```
 
-- **[Vehikl](https://vehikl.com/)**
-- **[Tighten Co.](https://tighten.co)**
-- **[WebReinvent](https://webreinvent.com/)**
-- **[Kirschbaum Development Group](https://kirschbaumdevelopment.com)**
-- **[64 Robots](https://64robots.com)**
-- **[Curotec](https://www.curotec.com/services/technologies/laravel/)**
-- **[Cyber-Duck](https://cyber-duck.co.uk)**
-- **[DevSquad](https://devsquad.com/hire-laravel-developers)**
-- **[Jump24](https://jump24.co.uk)**
-- **[Redberry](https://redberry.international/laravel/)**
-- **[Active Logic](https://activelogic.com)**
-- **[byte5](https://byte5.de)**
-- **[OP.GG](https://op.gg)**
+6. **Kompilasi Aset Frontend (Tailwind)**
+   ```bash
+   npm run build
+   # atau untuk mode development: npm run dev
+   ```
 
-## Contributing
+7. **Jalankan Server Lokal**
+   ```bash
+   php artisan serve
+   ```
+   Aplikasi dapat diakses melalui `http://localhost:8000`.
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+## 🤝 Kontribusi
 
-## Code of Conduct
+Aplikasi ini dikembangkan untuk mempermudah tata kelola lingkungan masyarakat. Jika Anda ingin berkontribusi, silakan lakukan *Fork* pada repositori ini dan kirimkan *Pull Request*.
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+## 📄 Lisensi
 
-## Security Vulnerabilities
-
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
-
-## License
-
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+Proyek ini bersifat *Open Source* dan dapat digunakan secara bebas untuk keperluan pengembangan masyarakat.
