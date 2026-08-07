@@ -2,7 +2,6 @@
 
 namespace Database\Seeders;
 
-use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 
 class RoleSeeder extends Seeder
@@ -12,9 +11,9 @@ class RoleSeeder extends Seeder
      */
     public function run(): void
     {
-        $roles = ['superadmin', 'bendahara', 'admin', 'warga'];
+        $roles = ['superadmin', 'bendahara', 'admin', 'warga', 'bendahara_rt'];
         foreach ($roles as $role) {
-            \App\Models\Role::create(['name' => $role]);
+            \App\Models\Role::firstOrCreate(['name' => $role]);
         }
     }
 }

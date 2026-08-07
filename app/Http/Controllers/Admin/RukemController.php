@@ -8,10 +8,28 @@ use App\Models\LaporanKematian;
 
 class RukemController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
-        $laporans = LaporanKematian::with('pelapor')->latest()->get();
-        return view('admin.rukem.index', compact('laporans'));
+        $userRt = auth()->user()->rt ?? auth()->user()->wargaDetail->rt ?? null;
+        $rtFilter = $request->input('rt_filter');
+
+        $query = LaporanKematian::with('pelapor.wargaDetail')->latest();
+
+        if (in_array(auth()->user()->role_id, [3, 4]) && $userRt) {
+            $query->whereHas('pelapor', function($q) use ($userRt) {
+                $q->where('rt', $userRt)
+                  ->orWhereHas('wargaDetail', fn($wd) => $wd->where('rt', $userRt));
+            });
+            $rtFilter = $userRt;
+        } elseif ($rtFilter) {
+            $query->whereHas('pelapor', function($q) use ($rtFilter) {
+                $q->where('rt', $rtFilter)
+                  ->orWhereHas('wargaDetail', fn($wd) => $wd->where('rt', $rtFilter));
+            });
+        }
+
+        $laporans = $query->get();
+        return view('admin.rukem.index', compact('laporans', 'rtFilter', 'userRt'));
     }
 
     public function store(Request $request)

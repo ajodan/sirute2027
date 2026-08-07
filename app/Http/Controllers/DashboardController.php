@@ -20,7 +20,7 @@ class DashboardController extends Controller
 
         return match ($role) {
             'superadmin' => $this->superadminDashboard(),
-            'bendahara' => $this->bendaharaDashboard(),
+            'bendahara', 'bendahara_rt' => $this->bendaharaDashboard(),
             'admin' => $this->adminDashboard(),
             'warga' => $this->wargaDashboard(),
             default => abort(403, 'Unauthorized action.'),
@@ -29,6 +29,7 @@ class DashboardController extends Controller
 
     private function superadminDashboard()
     {
+        // Total Warga RW 13
         $totalWarga = User::whereHas('role', function($q) {
             $q->where('name', 'warga');
         })->count();
@@ -40,13 +41,16 @@ class DashboardController extends Controller
         $aspirasiBaru = Aspirasi::where('status', 'menunggu')->count();
         $tunggakan = Tagihan::whereIn('status', ['belum_dibayar', 'menunggak'])->count();
 
-        // Chart 1: Distribusi Role
-        $roleDistribution = User::join('roles', 'users.role_id', '=', 'roles.id')
-            ->selectRaw('roles.name, count(users.id) as count')
-            ->groupBy('roles.name')
-            ->pluck('count', 'name')->toArray();
+        // Chart 1: Distribusi RT Warga (RT 01, RT 02, RT 03, RT 04)
+        $roleDistribution = \App\Models\WargaDetail::selectRaw('rt, count(id) as count')
+            ->groupBy('rt')
+            ->pluck('count', 'rt')->toArray();
 
-        // Chart 2: Trend Kas 6 Bulan Terakhir
+        if (empty($roleDistribution)) {
+            $roleDistribution = ['RT 01' => 0, 'RT 02' => 0, 'RT 03' => 0, 'RT 04' => 0];
+        }
+
+        // Chart 2: Trend Kas RW 13
         $kasLabels = [];
         $pemasukanData = [];
         $pengeluaranData = [];
@@ -75,49 +79,96 @@ class DashboardController extends Controller
 
     private function adminDashboard()
     {
-        $wargaCount = User::whereHas('role', function($q) {
-            $q->where('name', 'warga');
-        })->count();
+        // Scope to logged in Admin RT's assigned RT
+        $userRt = auth()->user()->rt ?? auth()->user()->wargaDetail->rt ?? 'RT 01';
 
-        $aktifCount = User::whereHas('role', function($q) {
-            $q->where('name', 'warga');
-        })->whereHas('wargaDetail', function($q) {
+        // Filter citizens belonging to this RT
+        $wargaQuery = User::whereHas('role', fn($q) => $q->where('name', 'warga'))
+            ->where(function($q) use ($userRt) {
+                $q->where('rt', $userRt)
+                  ->orWhereHas('wargaDetail', fn($wd) => $wd->where('rt', $userRt));
+            });
+
+        $wargaCount = (clone $wargaQuery)->count();
+
+        $aktifCount = (clone $wargaQuery)->whereHas('wargaDetail', function($q) {
             $q->where('status_warga', 'aktif');
         })->count();
 
-        $pengumumanCount = Pengumuman::count();
-        $agendaCount = Agenda::count();
+        // Scope Pengumuman to Semua RT or specific RT
+        $pengumumanQuery = Pengumuman::where(function($q) use ($userRt) {
+            $q->whereNull('rt_target')
+              ->orWhere('rt_target', 'Semua RT')
+              ->orWhere('rt_target', $userRt);
+        });
 
-        $latestPengumuman = Pengumuman::latest()->limit(3)->get();
-        $upcomingAgenda = Agenda::where('tanggal_mulai', '>=', date('Y-m-d'))->orderBy('tanggal_mulai', 'asc')->limit(3)->get();
+        $pengumumanCount = (clone $pengumumanQuery)->count();
+        $latestPengumuman = (clone $pengumumanQuery)->latest()->limit(3)->get();
 
-        // Chart 1: Demografi Status Warga
-        $demografiWarga = \App\Models\WargaDetail::selectRaw('status_warga, count(id) as count')
+        // Scope Agenda
+        $agendaQuery = Agenda::where(function($q) use ($userRt) {
+            $q->whereNull('rt_target')
+              ->orWhere('rt_target', 'Semua RT')
+              ->orWhere('rt_target', $userRt);
+        });
+
+        $agendaCount = (clone $agendaQuery)->count();
+        $upcomingAgenda = (clone $agendaQuery)->where('tanggal_mulai', '>=', date('Y-m-d'))
+            ->orderBy('tanggal_mulai', 'asc')
+            ->limit(3)
+            ->get();
+
+        // Chart 1: Demografi Status Warga RT ini
+        $demografiWarga = \App\Models\WargaDetail::where(function($q) use ($userRt) {
+                $q->where('rt', $userRt)
+                  ->orWhereHas('user', fn($u) => $u->where('rt', $userRt));
+            })
+            ->selectRaw('status_warga, count(id) as count')
             ->groupBy('status_warga')
             ->pluck('count', 'status_warga')->toArray();
-        if (empty($demografiWarga)) $demografiWarga = ['aktif' => $wargaCount]; // Fallback
 
-        // Chart 2: Trend Pengajuan Surat 6 Bulan Terakhir
+        if (empty($demografiWarga)) {
+            $demografiWarga = ['aktif' => $wargaCount];
+        }
+
+        // Chart 2: Trend Pengajuan Surat Warga RT ini (6 Bulan)
         $suratLabels = [];
         $suratData = [];
         for ($i = 5; $i >= 0; $i--) {
             $month = Carbon::today()->startOfMonth()->subMonths($i);
             $suratLabels[] = $month->translatedFormat('M Y');
-            $suratData[] = SuratPengajuan::whereYear('created_at', $month->year)
+            
+            $suratData[] = SuratPengajuan::whereHas('user', function($q) use ($userRt) {
+                    $q->where('rt', $userRt)
+                      ->orWhereHas('wargaDetail', fn($wd) => $wd->where('rt', $userRt));
+                })
+                ->whereYear('created_at', $month->year)
                 ->whereMonth('created_at', $month->month)
                 ->count();
         }
+
         $trendSurat = [
             'labels' => $suratLabels,
             'data' => $suratData,
         ];
 
-        return view('admin.dashboard', compact('wargaCount', 'aktifCount', 'pengumumanCount', 'agendaCount', 'latestPengumuman', 'upcomingAgenda', 'demografiWarga', 'trendSurat'));
+        return view('admin.dashboard', compact(
+            'wargaCount', 
+            'aktifCount', 
+            'pengumumanCount', 
+            'agendaCount', 
+            'latestPengumuman', 
+            'upcomingAgenda', 
+            'demografiWarga', 
+            'trendSurat',
+            'userRt'
+        ));
     }
 
     private function wargaDashboard()
     {
         $userId = auth()->id();
+        $userRt = auth()->user()->rt ?? auth()->user()->wargaDetail->rt ?? 'RT 01';
         
         $belumBayarCount = Tagihan::where('user_id', $userId)
             ->where('status', 'belum_dibayar')
@@ -127,8 +178,26 @@ class DashboardController extends Controller
             ->where('status', 'belum_dibayar')
             ->sum('nominal');
 
-        $latestPengumuman = Pengumuman::latest()->limit(3)->get();
-        $upcomingAgenda = Agenda::where('tanggal_mulai', '>=', date('Y-m-d'))->orderBy('tanggal_mulai', 'asc')->limit(3)->get();
+        // Pengumuman & Agenda filtered by Warga RT
+        $latestPengumuman = Pengumuman::where(function($q) use ($userRt) {
+                $q->whereNull('rt_target')
+                  ->orWhere('rt_target', 'Semua RT')
+                  ->orWhere('rt_target', $userRt);
+            })
+            ->latest()
+            ->limit(3)
+            ->get();
+
+        $upcomingAgenda = Agenda::where(function($q) use ($userRt) {
+                $q->whereNull('rt_target')
+                  ->orWhere('rt_target', 'Semua RT')
+                  ->orWhere('rt_target', $userRt);
+            })
+            ->where('tanggal_mulai', '>=', date('Y-m-d'))
+            ->orderBy('tanggal_mulai', 'asc')
+            ->limit(3)
+            ->get();
+
         $unpaidTagihans = Tagihan::where('user_id', $userId)
             ->where('status', 'belum_dibayar')
             ->with(['jenisIuran', 'periode', 'pembayarans' => function($q) {
@@ -152,11 +221,18 @@ class DashboardController extends Controller
             $kasLabels[] = $month->translatedFormat('M Y');
             
             $pemasukanData[] = Pembayaran::where('status', 'disetujui')
+                ->whereHas('user', function($q) use ($userRt) {
+                    $q->where('rt', $userRt)
+                      ->orWhereHas('wargaDetail', fn($wd) => $wd->where('rt', $userRt));
+                })
                 ->whereYear('tanggal_pembayaran', $month->year)
                 ->whereMonth('tanggal_pembayaran', $month->month)
                 ->sum('jumlah');
                 
-            $pengeluaranData[] = Pengeluaran::whereYear('tanggal', $month->year)
+            $pengeluaranData[] = Pengeluaran::whereHas('user', function($q) use ($userRt) {
+                    $q->where('rt', $userRt)->orWhereHas('wargaDetail', fn($wd) => $wd->where('rt', $userRt));
+                })
+                ->whereYear('tanggal', $month->year)
                 ->whereMonth('tanggal', $month->month)
                 ->sum('jumlah');
         }
@@ -167,42 +243,63 @@ class DashboardController extends Controller
             'pengeluaran' => $pengeluaranData,
         ];
 
-        return view('warga.dashboard', compact('belumBayarCount', 'totalTagihanNominal', 'latestPengumuman', 'upcomingAgenda', 'unpaidTagihans', 'tagihanStatus', 'kasTrend'));
+        return view('warga.dashboard', compact('belumBayarCount', 'totalTagihanNominal', 'latestPengumuman', 'upcomingAgenda', 'unpaidTagihans', 'tagihanStatus', 'kasTrend', 'userRt'));
     }
 
     private function bendaharaDashboard()
     {
         $currentMonth = date('m');
         $currentYear = date('Y');
+        $userRt = auth()->user()->rt ?? auth()->user()->wargaDetail->rt ?? null;
 
-        $pemasukanBulanIni = Pembayaran::whereMonth('tanggal_pembayaran', $currentMonth)
+        $pemasukanQuery = Pembayaran::where('status', 'disetujui');
+        $tunggakanQuery = Tagihan::whereIn('status', ['belum_dibayar', 'menunggak']);
+        $recentPembayaranQuery = Pembayaran::with(['user', 'tagihan.jenisIuran'])->where('status', 'disetujui');
+        $pengeluaranQuery = Pengeluaran::query();
+
+        if ($userRt) {
+            $pemasukanQuery->whereHas('user', function($q) use ($userRt) {
+                $q->where('rt', $userRt)->orWhereHas('wargaDetail', fn($wd) => $wd->where('rt', $userRt));
+            });
+            $tunggakanQuery->whereHas('user', function($q) use ($userRt) {
+                $q->where('rt', $userRt)->orWhereHas('wargaDetail', fn($wd) => $wd->where('rt', $userRt));
+            });
+            $recentPembayaranQuery->whereHas('user', function($q) use ($userRt) {
+                $q->where('rt', $userRt)->orWhereHas('wargaDetail', fn($wd) => $wd->where('rt', $userRt));
+            });
+            $pengeluaranQuery->whereHas('user', function($q) use ($userRt) {
+                $q->where('rt', $userRt)->orWhereHas('wargaDetail', fn($wd) => $wd->where('rt', $userRt));
+            });
+        }
+
+        $pemasukanBulanIni = (clone $pemasukanQuery)
+            ->whereMonth('tanggal_pembayaran', $currentMonth)
             ->whereYear('tanggal_pembayaran', $currentYear)
-            ->where('status', 'disetujui')
             ->sum('jumlah');
 
-        $pengeluaranBulanIni = Pengeluaran::whereMonth('tanggal', $currentMonth)
+        $pengeluaranBulanIni = (clone $pengeluaranQuery)
+            ->whereMonth('tanggal', $currentMonth)
             ->whereYear('tanggal', $currentYear)
             ->sum('jumlah');
 
-        $totalTunggakan = Tagihan::whereIn('status', ['belum_dibayar', 'menunggak'])
-            ->sum('nominal');
+        $totalTunggakan = $tunggakanQuery->sum('nominal');
 
-        $totalPemasukan = Pembayaran::where('status', 'disetujui')->sum('jumlah');
-        $totalPengeluaran = Pengeluaran::sum('jumlah');
+        $totalPemasukan = (clone $pemasukanQuery)->sum('jumlah');
+        $totalPengeluaran = (clone $pengeluaranQuery)->sum('jumlah');
         $saldoKas = $totalPemasukan - $totalPengeluaran;
 
-        $recentPembayaran = Pembayaran::with(['user', 'tagihan.jenisIuran'])
-            ->where('status', 'disetujui')
-            ->latest('tanggal_pembayaran')
-            ->limit(5)
-            ->get();
+        $recentPembayaran = $recentPembayaranQuery->latest('tanggal_pembayaran')->limit(5)->get();
+        $recentPengeluaran = (clone $pengeluaranQuery)->latest('tanggal')->limit(5)->get();
 
-        $recentPengeluaran = Pengeluaran::latest('tanggal')
-            ->limit(5)
-            ->get();
+        // Chart 1: Proporsi Status Tagihan
+        $tagihanStatusQuery = Tagihan::query();
+        if ($userRt) {
+            $tagihanStatusQuery->whereHas('user', function($q) use ($userRt) {
+                $q->where('rt', $userRt)->orWhereHas('wargaDetail', fn($wd) => $wd->where('rt', $userRt));
+            });
+        }
 
-        // Chart 1: Proporsi Status Tagihan Global
-        $tagihanStatus = Tagihan::selectRaw('status, count(id) as count')
+        $tagihanStatus = $tagihanStatusQuery->selectRaw('status, count(id) as count')
             ->groupBy('status')
             ->pluck('count', 'status')->toArray();
 
@@ -214,14 +311,24 @@ class DashboardController extends Controller
             $month = Carbon::today()->startOfMonth()->subMonths($i);
             $kasLabels[] = $month->translatedFormat('M Y');
             
-            $pemasukanData[] = Pembayaran::where('status', 'disetujui')
+            $pemQuery = Pembayaran::where('status', 'disetujui')
                 ->whereYear('tanggal_pembayaran', $month->year)
-                ->whereMonth('tanggal_pembayaran', $month->month)
-                ->sum('jumlah');
-                
-            $pengeluaranData[] = Pengeluaran::whereYear('tanggal', $month->year)
-                ->whereMonth('tanggal', $month->month)
-                ->sum('jumlah');
+                ->whereMonth('tanggal_pembayaran', $month->month);
+
+            $pengQuery = Pengeluaran::whereYear('tanggal', $month->year)
+                ->whereMonth('tanggal', $month->month);
+
+            if ($userRt) {
+                $pemQuery->whereHas('user', function($q) use ($userRt) {
+                    $q->where('rt', $userRt)->orWhereHas('wargaDetail', fn($wd) => $wd->where('rt', $userRt));
+                });
+                $pengQuery->whereHas('user', function($q) use ($userRt) {
+                    $q->where('rt', $userRt)->orWhereHas('wargaDetail', fn($wd) => $wd->where('rt', $userRt));
+                });
+            }
+
+            $pemasukanData[] = $pemQuery->sum('jumlah');
+            $pengeluaranData[] = $pengQuery->sum('jumlah');
         }
         
         $kasTrend = [
@@ -238,7 +345,8 @@ class DashboardController extends Controller
             'recentPembayaran',
             'recentPengeluaran',
             'tagihanStatus',
-            'kasTrend'
+            'kasTrend',
+            'userRt'
         ));
     }
 }

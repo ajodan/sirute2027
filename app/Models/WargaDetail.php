@@ -15,4 +15,39 @@ class WargaDetail extends Model
     {
         return $this->belongsTo(\App\Models\User::class);
     }
+
+    public function kartuKeluarga()
+    {
+        return $this->belongsTo(KartuKeluarga::class, 'kartu_keluarga_id');
+    }
+
+    public function agama()
+    {
+        return $this->belongsTo(Agama::class, 'agama_id');
+    }
+
+    public function statusPerkawinan()
+    {
+        return $this->belongsTo(StatusPerkawinan::class, 'status_perkawinan_id');
+    }
+
+    public function hubunganKeluarga()
+    {
+        return $this->belongsTo(HubunganKeluarga::class, 'hubungan_keluarga_id');
+    }
+
+    public function pekerjaan()
+    {
+        return $this->belongsTo(Pekerjaan::class, 'pekerjaan_id');
+    }
+
+    public function pendidikan()
+    {
+        return $this->belongsTo(Pendidikan::class, 'pendidikan_id');
+    }
+
+    public function statusPenduduk()
+    {
+        return $this->belongsTo(StatusPenduduk::class, 'status_penduduk_id');
+    }
 }

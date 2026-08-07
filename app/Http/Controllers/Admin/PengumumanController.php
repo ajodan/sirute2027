@@ -9,12 +9,28 @@ class PengumumanController extends Controller
 {
     public function index()
     {
-        $pengumuman = \App\Models\Pengumuman::latest()->paginate(10);
-        return view('admin.pengumuman.index', compact('pengumuman'));
+        $user = auth()->user();
+        $userRt = $user->rt ?? $user->wargaDetail->rt ?? null;
+
+        $query = \App\Models\Pengumuman::query();
+
+        if ($user->role_id == 3 && $userRt) {
+            $query->where(function($q) use ($userRt) {
+                $q->whereNull('rt_target')
+                  ->orWhere('rt_target', 'Semua RT')
+                  ->orWhere('rt_target', $userRt);
+            });
+        }
+
+        $pengumuman = $query->latest()->paginate(10);
+        return view('admin.pengumuman.index', compact('pengumuman', 'userRt'));
     }
 
     public function store(Request $request)
     {
+        $user = auth()->user();
+        $userRt = $user->rt ?? $user->wargaDetail->rt ?? 'Semua RT';
+
         $request->validate([
             'judul' => 'required|string|max:255',
             'konten' => 'required',
@@ -28,6 +44,7 @@ class PengumumanController extends Controller
             'tanggal_publish' => $request->tanggal_publish,
             'prioritas' => $request->prioritas,
             'user_id' => auth()->id(),
+            'rt_target' => $user->role_id == 3 ? $userRt : ($request->rt_target ?? 'Semua RT'),
         ]);
 
         return back()->with('success', 'Pengumuman berhasil dipublikasikan');

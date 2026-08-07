@@ -9,12 +9,28 @@ class AgendaController extends Controller
 {
     public function index()
     {
-        $agendas = \App\Models\Agenda::orderBy('tanggal_mulai', 'desc')->paginate(10);
-        return view('admin.agenda.index', compact('agendas'));
+        $user = auth()->user();
+        $userRt = $user->rt ?? $user->wargaDetail->rt ?? null;
+
+        $query = \App\Models\Agenda::query();
+
+        if ($user->role_id == 3 && $userRt) {
+            $query->where(function($q) use ($userRt) {
+                $q->whereNull('rt_target')
+                  ->orWhere('rt_target', 'Semua RT')
+                  ->orWhere('rt_target', $userRt);
+            });
+        }
+
+        $agendas = $query->orderBy('tanggal_mulai', 'desc')->paginate(10);
+        return view('admin.agenda.index', compact('agendas', 'userRt'));
     }
 
     public function store(Request $request)
     {
+        $user = auth()->user();
+        $userRt = $user->rt ?? $user->wargaDetail->rt ?? 'Semua RT';
+
         $request->validate([
             'judul' => 'required|string|max:255',
             'deskripsi' => 'nullable',
@@ -30,6 +46,7 @@ class AgendaController extends Controller
             'tanggal_selesai' => $request->tanggal_selesai,
             'lokasi' => $request->lokasi,
             'user_id' => auth()->id(),
+            'rt_target' => $user->role_id == 3 ? $userRt : ($request->rt_target ?? 'Semua RT'),
         ]);
 
         return back()->with('success', 'Agenda kegiatan berhasil ditambahkan');

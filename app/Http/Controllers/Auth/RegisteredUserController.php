@@ -34,30 +34,40 @@ class RegisteredUserController extends Controller
             'fullname' => ['required', 'string', 'max:255'],
             'username' => ['required', 'string', 'max:255', 'unique:'.User::class],
             'email' => ['required', 'string', 'lowercase', 'email', 'max:255', 'unique:'.User::class],
-            'password' => ['required', 'confirmed', Rules\Password::defaults()],
+            'password' => ['nullable', 'string'],
             'no_hp' => ['required', 'string', 'max:20'],
             'no_kk' => ['required', 'string', 'max:30'],
             'blok_rumah' => ['required', 'string', 'max:30'],
+            'rt' => ['required', 'string', 'in:RT 01,RT 02,RT 03,RT 04'],
         ]);
 
         $roleWarga = \App\Models\Role::where('name', 'warga')->first();
+
+        // Ambil 8 angka terakhir dari No KK jika password kosong
+        $cleanKk = preg_replace('/[^0-9]/', '', $request->no_kk);
+        $rawPassword = $request->filled('password') ? $request->password : (strlen($cleanKk) >= 8 ? substr($cleanKk, -8) : '12345678');
 
         $user = User::create([
             'fullname' => $request->fullname,
             'username' => $request->username,
             'email' => $request->email,
-            'password' => Hash::make($request->password),
+            'password' => Hash::make($rawPassword),
             'role_id' => $roleWarga->id,
             'no_hp' => $request->no_hp,
             'status_aktif' => 'nonaktif', // Pending RT verification
+            'rt' => $request->rt,
         ]);
+
 
         \App\Models\WargaDetail::create([
             'user_id' => $user->id,
             'no_kk' => $request->no_kk,
             'blok_rumah' => $request->blok_rumah,
             'status_warga' => 'aktif',
+            'rw' => 'RW 13',
+            'rt' => $request->rt,
         ]);
+
 
         event(new Registered($user));
 

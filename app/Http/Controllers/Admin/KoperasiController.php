@@ -11,13 +11,44 @@ use App\Models\Setting;
 
 class KoperasiController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
-        $anggotas = KoperasiAnggota::with('user')->get();
-        $pinjamans = KoperasiPinjaman::with('anggota.user')->latest()->get();
-        $cicilans = \App\Models\KoperasiCicilan::with('pinjaman.anggota.user')->latest()->get();
+        $userRt = auth()->user()->rt ?? auth()->user()->wargaDetail->rt ?? null;
+        $rtFilter = $request->input('rt_filter');
+
+        $queryAnggota = KoperasiAnggota::with('user.wargaDetail');
+        $queryPinjaman = KoperasiPinjaman::with('anggota.user.wargaDetail')->latest();
+        $queryCicilan = \App\Models\KoperasiCicilan::with('pinjaman.anggota.user.wargaDetail')->latest();
+
+        if (in_array(auth()->user()->role_id, [3, 4]) && $userRt) {
+            $queryAnggota->whereHas('user', function($q) use ($userRt) {
+                $q->where('rt', $userRt)->orWhereHas('wargaDetail', fn($wd) => $wd->where('rt', $userRt));
+            });
+            $queryPinjaman->whereHas('anggota.user', function($q) use ($userRt) {
+                $q->where('rt', $userRt)->orWhereHas('wargaDetail', fn($wd) => $wd->where('rt', $userRt));
+            });
+            $queryCicilan->whereHas('pinjaman.anggota.user', function($q) use ($userRt) {
+                $q->where('rt', $userRt)->orWhereHas('wargaDetail', fn($wd) => $wd->where('rt', $userRt));
+            });
+            $rtFilter = $userRt;
+        } elseif ($rtFilter) {
+            $queryAnggota->whereHas('user', function($q) use ($rtFilter) {
+                $q->where('rt', $rtFilter)->orWhereHas('wargaDetail', fn($wd) => $wd->where('rt', $rtFilter));
+            });
+            $queryPinjaman->whereHas('anggota.user', function($q) use ($rtFilter) {
+                $q->where('rt', $rtFilter)->orWhereHas('wargaDetail', fn($wd) => $wd->where('rt', $rtFilter));
+            });
+            $queryCicilan->whereHas('pinjaman.anggota.user', function($q) use ($rtFilter) {
+                $q->where('rt', $rtFilter)->orWhereHas('wargaDetail', fn($wd) => $wd->where('rt', $rtFilter));
+            });
+        }
+
+        $anggotas = $queryAnggota->get();
+        $pinjamans = $queryPinjaman->get();
+        $cicilans = $queryCicilan->get();
         $bunga_persen = Setting::where('setting_key', 'koperasi_bunga_persen')->first()->setting_value ?? 2.0;
-        return view('admin.koperasi.index', compact('anggotas', 'pinjamans', 'cicilans', 'bunga_persen'));
+
+        return view('admin.koperasi.index', compact('anggotas', 'pinjamans', 'cicilans', 'bunga_persen', 'rtFilter', 'userRt'));
     }
 
     public function cicilanUpdate(Request $request, \App\Models\KoperasiCicilan $cicilan)

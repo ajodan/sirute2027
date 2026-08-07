@@ -7,12 +7,28 @@ use Illuminate\Http\Request;
 
 class AspirasiController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
-        $aspirasis = \App\Models\Aspirasi::with('user.wargaDetail')
-            ->latest()
-            ->paginate(15);
-        return view('admin.aspirasi.index', compact('aspirasis'));
+        $userRt = auth()->user()->rt ?? auth()->user()->wargaDetail->rt ?? null;
+        $rtFilter = $request->input('rt_filter');
+
+        $query = \App\Models\Aspirasi::with('user.wargaDetail')->latest();
+
+        if (in_array(auth()->user()->role_id, [3, 4]) && $userRt) {
+            $query->whereHas('user', function($q) use ($userRt) {
+                $q->where('rt', $userRt)
+                  ->orWhereHas('wargaDetail', fn($wd) => $wd->where('rt', $userRt));
+            });
+            $rtFilter = $userRt;
+        } elseif ($rtFilter) {
+            $query->whereHas('user', function($q) use ($rtFilter) {
+                $q->where('rt', $rtFilter)
+                  ->orWhereHas('wargaDetail', fn($wd) => $wd->where('rt', $rtFilter));
+            });
+        }
+
+        $aspirasis = $query->paginate(15);
+        return view('admin.aspirasi.index', compact('aspirasis', 'rtFilter', 'userRt'));
     }
 
     public function update(Request $request, \App\Models\Aspirasi $aspirasi)

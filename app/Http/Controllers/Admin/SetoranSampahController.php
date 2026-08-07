@@ -10,10 +10,28 @@ use App\Models\User;
 
 class SetoranSampahController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
-        $setorans = BankSampah::with(['user', 'kategori'])->latest()->get();
-        return view('admin.bank_sampah.setoran.index', compact('setorans'));
+        $userRt = auth()->user()->rt ?? auth()->user()->wargaDetail->rt ?? null;
+        $rtFilter = $request->input('rt_filter');
+
+        $query = BankSampah::with(['user.wargaDetail', 'kategori'])->latest();
+
+        if (in_array(auth()->user()->role_id, [3, 4]) && $userRt) {
+            $query->whereHas('user', function($q) use ($userRt) {
+                $q->where('rt', $userRt)
+                  ->orWhereHas('wargaDetail', fn($wd) => $wd->where('rt', $userRt));
+            });
+            $rtFilter = $userRt;
+        } elseif ($rtFilter) {
+            $query->whereHas('user', function($q) use ($rtFilter) {
+                $q->where('rt', $rtFilter)
+                  ->orWhereHas('wargaDetail', fn($wd) => $wd->where('rt', $rtFilter));
+            });
+        }
+
+        $setorans = $query->get();
+        return view('admin.bank_sampah.setoran.index', compact('setorans', 'rtFilter', 'userRt'));
     }
 
     public function create()

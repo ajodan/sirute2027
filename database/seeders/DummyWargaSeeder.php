@@ -2,7 +2,6 @@
 
 namespace Database\Seeders;
 
-use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 
 class DummyWargaSeeder extends Seeder
@@ -20,9 +19,13 @@ class DummyWargaSeeder extends Seeder
             return;
         }
 
-        $this->command->info('Membuat 99 data warga baru...');
+        $this->command->info('Membuat 100 data warga baru terdistribusi di RT 01, RT 02, RT 03, RT 04 (RW 13)...');
 
-        for ($i = 0; $i < 99; $i++) {
+        $rts = ['RT 01', 'RT 02', 'RT 03', 'RT 04'];
+
+        for ($i = 0; $i < 100; $i++) {
+            $assignedRt = $rts[$i % 4];
+
             $user = \App\Models\User::create([
                 'fullname' => $faker->name,
                 'username' => $faker->unique()->userName,
@@ -32,16 +35,19 @@ class DummyWargaSeeder extends Seeder
                 'no_hp' => $faker->phoneNumber,
                 'alamat' => $faker->address,
                 'status_aktif' => 'aktif',
+                'rt' => $assignedRt,
             ]);
 
             \App\Models\WargaDetail::create([
                 'user_id' => $user->id,
                 'no_kk' => $faker->numerify('################'),
-                'blok_rumah' => $faker->randomElement(['A', 'B', 'C', 'D']) . '-' . $faker->numberBetween(1, 100),
-                'status_warga' => $faker->randomElement(['aktif', 'aktif', 'aktif', 'pindah', 'menunggak']), // dominan aktif
+                // 'blok_rumah' => $faker->randomElement(['A', 'B', 'C', 'D']) . '-' . $faker->numberBetween(1, 50),
+                'status_warga' => $faker->randomElement(['aktif', 'aktif', 'aktif', 'pindah', 'menunggak']),
+                'rw' => 'RW 13',
+                'rt' => $assignedRt,
             ]);
         }
 
-        $this->command->info('Berhasil menambahkan 99 warga baru!');
+        $this->command->info('Berhasil menambahkan 100 warga terdistribusi di RW 13 (RT 01, RT 02, RT 03, RT 04)!');
     }
 }

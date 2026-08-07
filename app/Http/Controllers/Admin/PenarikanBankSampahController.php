@@ -8,10 +8,28 @@ use App\Models\PenarikanBankSampah;
 
 class PenarikanBankSampahController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
-        $penarikans = PenarikanBankSampah::with('user')->latest()->get();
-        return view('admin.bank_sampah.penarikan.index', compact('penarikans'));
+        $userRt = auth()->user()->rt ?? auth()->user()->wargaDetail->rt ?? null;
+        $rtFilter = $request->input('rt_filter');
+
+        $query = PenarikanBankSampah::with('user.wargaDetail')->latest();
+
+        if (in_array(auth()->user()->role_id, [3, 4]) && $userRt) {
+            $query->whereHas('user', function($q) use ($userRt) {
+                $q->where('rt', $userRt)
+                  ->orWhereHas('wargaDetail', fn($wd) => $wd->where('rt', $userRt));
+            });
+            $rtFilter = $userRt;
+        } elseif ($rtFilter) {
+            $query->whereHas('user', function($q) use ($rtFilter) {
+                $q->where('rt', $rtFilter)
+                  ->orWhereHas('wargaDetail', fn($wd) => $wd->where('rt', $rtFilter));
+            });
+        }
+
+        $penarikans = $query->get();
+        return view('admin.bank_sampah.penarikan.index', compact('penarikans', 'rtFilter', 'userRt'));
     }
 
     public function update(Request $request, PenarikanBankSampah $penarikan)

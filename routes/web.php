@@ -14,9 +14,13 @@ use Illuminate\Support\Facades\Route;
 |
 */
 
-Route::get('/', function () {
-    return view('welcome');
-});
+// Public Frontend Routes
+Route::get('/', [\App\Http\Controllers\PublicController::class, 'index'])->name('public.home');
+Route::get('/pengumuman-publik', [\App\Http\Controllers\PublicController::class, 'pengumuman'])->name('public.pengumuman');
+Route::get('/agenda-publik', [\App\Http\Controllers\PublicController::class, 'agenda'])->name('public.agenda');
+Route::get('/transparansi-kas', [\App\Http\Controllers\PublicController::class, 'transparansi'])->name('public.transparansi');
+Route::get('/umkm-publik', [\App\Http\Controllers\PublicController::class, 'umkm'])->name('public.umkm');
+
 
 Route::get('/dashboard', [\App\Http\Controllers\DashboardController::class, 'index'])
     ->middleware(['auth', 'verified'])
@@ -44,7 +48,7 @@ Route::middleware(['auth', 'role:superadmin'])->prefix('superadmin')->name('supe
     Route::resource('bank-sampah-kategori', \App\Http\Controllers\Admin\BankSampahKategoriController::class)->except(['show', 'create', 'edit']);
 });
 
-Route::middleware(['auth', 'role:bendahara'])->prefix('bendahara')->name('bendahara.')->group(function () {
+Route::middleware(['auth', 'role:bendahara|bendahara_rt'])->prefix('bendahara')->name('bendahara.')->group(function () {
     Route::resource('jenis-iuran', \App\Http\Controllers\Bendahara\JenisIuranController::class);
     Route::resource('periode', \App\Http\Controllers\Bendahara\PeriodeController::class);
     
@@ -61,11 +65,28 @@ Route::middleware(['auth', 'role:bendahara'])->prefix('bendahara')->name('bendah
     Route::get('laporan/export', [\App\Http\Controllers\Bendahara\LaporanController::class, 'exportPdf'])->name('laporan.export');
 });
 
-Route::middleware(['auth', 'role:admin|bendahara'])->prefix('admin')->name('admin.')->group(function () {
+Route::middleware(['auth', 'role:admin|bendahara|bendahara_rt|superadmin|warga'])->prefix('admin')->name('admin.')->group(function () {
     Route::get('warga/export', [\App\Http\Controllers\Admin\WargaController::class, 'exportPdf'])->name('warga.export');
     Route::post('warga/{warga}/verifikasi', [\App\Http\Controllers\Admin\WargaController::class, 'verifikasi'])->name('warga.verifikasi');
     Route::resource('warga', \App\Http\Controllers\Admin\WargaController::class);
+
+    // Menu Kartu Keluarga (KK) & Arsip Dokumen Warga
+    Route::get('kartu-keluarga', [\App\Http\Controllers\Admin\KartuKeluargaController::class, 'index'])->name('kartu-keluarga.index');
+    Route::get('kartu-keluarga/check/{no_kk}', [\App\Http\Controllers\Admin\KartuKeluargaController::class, 'checkKk'])->name('kartu-keluarga.check');
+    Route::get('kartu-keluarga/{no_kk}', [\App\Http\Controllers\Admin\KartuKeluargaController::class, 'show'])->name('kartu-keluarga.show');
+    Route::get('kartu-keluarga/{no_kk}/cetak', [\App\Http\Controllers\Admin\KartuKeluargaController::class, 'cetak'])->name('kartu-keluarga.cetak');
+    Route::post('kartu-keluarga/{no_kk}/dokumen', [\App\Http\Controllers\Admin\KartuKeluargaController::class, 'uploadDokumen'])->name('kartu-keluarga.dokumen.upload');
+    Route::get('kartu-keluarga/dokumen/{id}/download', [\App\Http\Controllers\Admin\KartuKeluargaController::class, 'downloadDokumen'])->name('kartu-keluarga.dokumen.download');
+    Route::delete('kartu-keluarga/dokumen/{id}', [\App\Http\Controllers\Admin\KartuKeluargaController::class, 'destroyDokumen'])->name('kartu-keluarga.dokumen.destroy');
 });
+
+// Master Data Demografi (Superadmin Only)
+Route::middleware(['auth', 'role:superadmin'])->prefix('admin')->name('admin.')->group(function () {
+    Route::get('master', [\App\Http\Controllers\Admin\MasterDataController::class, 'index'])->name('master.index');
+    Route::post('master', [\App\Http\Controllers\Admin\MasterDataController::class, 'store'])->name('master.store');
+    Route::delete('master/{type}/{id}', [\App\Http\Controllers\Admin\MasterDataController::class, 'destroy'])->name('master.destroy');
+});
+
 
 Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->group(function () {
     Route::resource('pengumuman', \App\Http\Controllers\Admin\PengumumanController::class);

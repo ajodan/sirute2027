@@ -8,10 +8,25 @@ use App\Models\Aset;
 
 class AsetController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
-        $asets = Aset::latest()->get();
-        return view('admin.aset.index', compact('asets'));
+        $userRt = auth()->user()->rt ?? auth()->user()->wargaDetail->rt ?? null;
+        $rtFilter = $request->input('rt_filter');
+
+        $query = Aset::latest();
+
+        if (in_array(auth()->user()->role_id, [3, 4]) && $userRt) {
+            $query->where(function($q) use ($userRt) {
+                $q->where('rt', 'Semua RT')
+                  ->orWhere('rt', $userRt);
+            });
+            $rtFilter = $userRt;
+        } elseif ($rtFilter) {
+            $query->where('rt', $rtFilter);
+        }
+
+        $asets = $query->get();
+        return view('admin.aset.index', compact('asets', 'rtFilter', 'userRt'));
     }
 
     public function create()
@@ -26,9 +41,15 @@ class AsetController extends Controller
             'jumlah' => 'required|integer|min:1',
             'kondisi' => 'required|string|max:100',
             'keterangan' => 'nullable|string',
+            'rt' => 'nullable|string',
         ]);
 
-        Aset::create($request->all());
+        $data = $request->all();
+        if (empty($data['rt'])) {
+            $data['rt'] = auth()->user()->rt ?? 'Semua RT';
+        }
+
+        Aset::create($data);
 
         return redirect()->route('admin.aset.index')->with('success', 'Aset RT berhasil ditambahkan.');
     }
@@ -45,6 +66,7 @@ class AsetController extends Controller
             'jumlah' => 'required|integer|min:1',
             'kondisi' => 'required|string|max:100',
             'keterangan' => 'nullable|string',
+            'rt' => 'nullable|string',
         ]);
 
         $aset->update($request->all());

@@ -7,10 +7,26 @@ use Illuminate\Http\Request;
 
 class PengeluaranController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
-        $pengeluarans = \App\Models\Pengeluaran::with('user')->latest()->paginate(20);
-        return view('bendahara.pengeluaran.index', compact('pengeluarans'));
+        $userRt = auth()->user()->rt ?? auth()->user()->wargaDetail->rt ?? null;
+        $rtFilter = $request->input('rt_filter');
+
+        $query = \App\Models\Pengeluaran::with('user.wargaDetail')->latest();
+
+        if (in_array(auth()->user()->role_id, [3, 5]) && $userRt) {
+            $query->whereHas('user', function($q) use ($userRt) {
+                $q->where('rt', $userRt)->orWhereHas('wargaDetail', fn($wd) => $wd->where('rt', $userRt));
+            });
+            $rtFilter = $userRt;
+        } elseif ($rtFilter) {
+            $query->whereHas('user', function($q) use ($rtFilter) {
+                $q->where('rt', $rtFilter)->orWhereHas('wargaDetail', fn($wd) => $wd->where('rt', $rtFilter));
+            });
+        }
+
+        $pengeluarans = $query->paginate(20);
+        return view('bendahara.pengeluaran.index', compact('pengeluarans', 'rtFilter', 'userRt'));
     }
 
     public function store(Request $request)
@@ -21,6 +37,7 @@ class PengeluaranController extends Controller
             'nominal' => 'required|numeric|min:0',
             'tanggal_pengeluaran' => 'required|date',
         ]);
+
         $buktiPath = null;
         if ($request->hasFile('bukti_nota')) {
             $path = $request->file('bukti_nota')->store('pengeluaran', 'public');

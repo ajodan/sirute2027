@@ -8,13 +8,28 @@ use App\Models\PeminjamanAset;
 
 class PeminjamanAsetController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
-        $peminjaman = PeminjamanAset::with(['user', 'aset'])
-            ->latest()
-            ->paginate(15);
-            
-        return view('admin.peminjaman_aset.index', compact('peminjaman'));
+        $userRt = auth()->user()->rt ?? auth()->user()->wargaDetail->rt ?? null;
+        $rtFilter = $request->input('rt_filter');
+
+        $query = PeminjamanAset::with(['user.wargaDetail', 'aset'])->latest();
+
+        if (in_array(auth()->user()->role_id, [3, 4]) && $userRt) {
+            $query->whereHas('user', function($q) use ($userRt) {
+                $q->where('rt', $userRt)
+                  ->orWhereHas('wargaDetail', fn($wd) => $wd->where('rt', $userRt));
+            });
+            $rtFilter = $userRt;
+        } elseif ($rtFilter) {
+            $query->whereHas('user', function($q) use ($rtFilter) {
+                $q->where('rt', $rtFilter)
+                  ->orWhereHas('wargaDetail', fn($wd) => $wd->where('rt', $rtFilter));
+            });
+        }
+
+        $peminjaman = $query->paginate(15);
+        return view('admin.peminjaman_aset.index', compact('peminjaman', 'rtFilter', 'userRt'));
     }
 
     public function update(Request $request, $id)

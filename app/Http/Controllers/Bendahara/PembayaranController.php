@@ -7,17 +7,45 @@ use Illuminate\Http\Request;
 
 class PembayaranController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
-        $pembayarans = \App\Models\Pembayaran::with(['user', 'tagihan.jenisIuran', 'tagihan.periode'])->latest()->paginate(20);
-        
-        // Form select options
-        $users = \App\Models\User::whereHas('role', function($q) {
+        $userRt = auth()->user()->rt ?? auth()->user()->wargaDetail->rt ?? null;
+        $rtFilter = $request->input('rt_filter');
+
+        $queryPembayaran = \App\Models\Pembayaran::with(['user.wargaDetail', 'tagihan.jenisIuran', 'tagihan.periode'])->latest();
+        $queryUser = \App\Models\User::whereHas('role', function($q) {
             $q->where('name', 'warga');
-        })->get();
-        $tagihans = \App\Models\Tagihan::with(['periode', 'jenisIuran'])->where('status', 'belum_dibayar')->get();
+        });
+        $queryTagihan = \App\Models\Tagihan::with(['user.wargaDetail', 'periode', 'jenisIuran'])->where('status', 'belum_dibayar');
+
+        if (in_array(auth()->user()->role_id, [3, 5]) && $userRt) {
+            $queryPembayaran->whereHas('user', function($q) use ($userRt) {
+                $q->where('rt', $userRt)->orWhereHas('wargaDetail', fn($wd) => $wd->where('rt', $userRt));
+            });
+            $queryUser->where(function($q) use ($userRt) {
+                $q->where('rt', $userRt)->orWhereHas('wargaDetail', fn($wd) => $wd->where('rt', $userRt));
+            });
+            $queryTagihan->whereHas('user', function($q) use ($userRt) {
+                $q->where('rt', $userRt)->orWhereHas('wargaDetail', fn($wd) => $wd->where('rt', $userRt));
+            });
+            $rtFilter = $userRt;
+        } elseif ($rtFilter) {
+            $queryPembayaran->whereHas('user', function($q) use ($rtFilter) {
+                $q->where('rt', $rtFilter)->orWhereHas('wargaDetail', fn($wd) => $wd->where('rt', $rtFilter));
+            });
+            $queryUser->where(function($q) use ($rtFilter) {
+                $q->where('rt', $rtFilter)->orWhereHas('wargaDetail', fn($wd) => $wd->where('rt', $rtFilter));
+            });
+            $queryTagihan->whereHas('user', function($q) use ($rtFilter) {
+                $q->where('rt', $rtFilter)->orWhereHas('wargaDetail', fn($wd) => $wd->where('rt', $rtFilter));
+            });
+        }
+
+        $pembayarans = $queryPembayaran->paginate(20);
+        $users = $queryUser->get();
+        $tagihans = $queryTagihan->get();
         
-        return view('bendahara.pembayaran.index', compact('pembayarans', 'users', 'tagihans'));
+        return view('bendahara.pembayaran.index', compact('pembayarans', 'users', 'tagihans', 'rtFilter', 'userRt'));
     }
 
     public function store(Request $request)
@@ -37,7 +65,7 @@ class PembayaranController extends Controller
             'periode_id' => $tagihan->periode_id,
             'jumlah' => $tagihan->nominal,
             'metode_pembayaran' => $validated['metode_pembayaran'],
-            'status' => 'disetujui', // Langsung disetujui karena diinput bendahara
+            'status' => 'disetujui',
             'catatan' => $validated['keterangan'] ?? 'Diinput manual oleh bendahara',
         ]);
 
@@ -57,7 +85,7 @@ class PembayaranController extends Controller
             "Pembayaran iuran Anda sebesar Rp " . number_format($tagihan->nominal, 0, ',', '.') . " telah diinput dan disetujui oleh Bendahara."
         );
 
-        return back()->with('success', 'Pembayaran berhasil diinput and disetujui');
+        return back()->with('success', 'Pembayaran berhasil diinput dan disetujui');
     }
 
     public function approve(\App\Models\Pembayaran $pembayaran)

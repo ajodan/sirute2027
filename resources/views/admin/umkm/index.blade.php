@@ -1,68 +1,92 @@
 <x-app-layout>
-    <x-slot name="header">
-        <h2 class="font-semibold text-xl text-gray-800 leading-tight">
-            {{ __('Verifikasi UMKM Warga') }}
-        </h2>
-    </x-slot>
-
-    <div class="py-12">
-        <div class="max-w-7xl mx-auto sm:px-6 lg:px-8">
-            
-            @if(session('success'))
-            <div class="mb-4 bg-green-100 border border-green-400 text-green-700 px-4 py-3 rounded relative">
-                <span class="block sm:inline">{{ session('success') }}</span>
+    <div class="mb-6 flex flex-col md:flex-row md:justify-between md:items-center gap-4">
+        <div>
+            <div class="flex items-center gap-2">
+                <h2 class="text-2xl font-bold text-[#4B465C]">Verifikasi & Katalog UMKM Warga</h2>
+                @if(in_array(auth()->user()->role_id, [3, 4]))
+                    <span class="badge-vuexy-primary text-xs font-bold px-3 py-1">Wilayah: {{ $userRt ?? 'RT 01' }} / RW 13</span>
+                @endif
             </div>
-            @endif
+            <p class="text-xs text-slate-400 mt-1">
+                Kelola status publikasi dan verifikasi usaha UMKM milik warga terdaftar.
+            </p>
+        </div>
 
-            <div class="bg-white overflow-hidden shadow-sm sm:rounded-lg">
-                <div class="p-6 text-gray-900">
-                    <div class="overflow-x-auto">
-                        <table class="min-w-full divide-y divide-gray-200">
-                            <thead class="bg-gray-50">
-                                <tr>
-                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Pemilik</th>
-                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Nama Usaha</th>
-                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
-                                    <th class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Aksi</th>
-                                </tr>
-                            </thead>
-                            <tbody class="bg-white divide-y divide-gray-200">
-                                @forelse ($umkms as $umkm)
-                                <tr>
-                                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                                        {{ $umkm->user->fullname ?? $umkm->user->name }}
-                                    </td>
-                                    <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
-                                        {{ $umkm->nama_usaha }}
-                                    </td>
-                                    <td class="px-6 py-4 whitespace-nowrap">
-                                        <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full 
-                                            {{ $umkm->status === 'aktif' ? 'bg-green-100 text-green-800' : ($umkm->status === 'pending' ? 'bg-yellow-100 text-yellow-800' : 'bg-red-100 text-red-800') }}">
-                                            {{ ucfirst($umkm->status) }}
-                                        </span>
-                                    </td>
-                                    <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
-                                        <form action="{{ route('admin.umkm.update', $umkm->id) }}" method="POST" class="inline-flex space-x-2">
-                                            @csrf
-                                            @method('PUT')
-                                            <select name="status" class="text-sm border-gray-300 rounded-md focus:ring-indigo-500 focus:border-indigo-500" onchange="this.form.submit()">
-                                                <option value="pending" {{ $umkm->status == 'pending' ? 'selected' : '' }}>Pending</option>
-                                                <option value="aktif" {{ $umkm->status == 'aktif' ? 'selected' : '' }}>Aktif</option>
-                                                <option value="nonaktif" {{ $umkm->status == 'nonaktif' ? 'selected' : '' }}>Nonaktif</option>
-                                            </select>
-                                        </form>
-                                    </td>
-                                </tr>
-                                @empty
-                                <tr>
-                                    <td colspan="4" class="px-6 py-4 whitespace-nowrap text-sm text-gray-500 text-center">Belum ada UMKM terdaftar.</td>
-                                </tr>
-                                @endforelse
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
-            </div>
+        @if(auth()->user()->role_id == 1)
+        <!-- RT Filter for Superadmin -->
+        <form method="GET" action="{{ route('admin.umkm.index') }}">
+            <select name="rt_filter" onchange="this.form.submit()" class="rounded-lg border-slate-200 text-xs font-semibold text-[#7367F0] focus:border-[#7367F0] focus:ring-[#7367F0]/20">
+                <option value="">Wilayah RT (Semua RT)</option>
+                <option value="RT 01" {{ ($rtFilter ?? '') == 'RT 01' ? 'selected' : '' }}>RT 01 / RW 13</option>
+                <option value="RT 02" {{ ($rtFilter ?? '') == 'RT 02' ? 'selected' : '' }}>RT 02 / RW 13</option>
+                <option value="RT 03" {{ ($rtFilter ?? '') == 'RT 03' ? 'selected' : '' }}>RT 03 / RW 13</option>
+                <option value="RT 04" {{ ($rtFilter ?? '') == 'RT 04' ? 'selected' : '' }}>RT 04 / RW 13</option>
+            </select>
+        </form>
+        @endif
+    </div>
+
+    @if(session('success'))
+    <div class="mb-4 bg-[#28C76F]/10 border border-[#28C76F]/20 text-[#28C76F] px-4 py-3 rounded-xl text-xs font-semibold">
+        {{ session('success') }}
+    </div>
+    @endif
+
+    <div class="bg-white rounded-xl shadow-vuexy border border-slate-200/80 overflow-hidden">
+        <div class="overflow-x-auto">
+            <table class="min-w-full divide-y divide-slate-200/80">
+                <thead class="bg-slate-50/70">
+                    <tr>
+                        <th class="px-6 py-3 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">Pemilik</th>
+                        <th class="px-6 py-3 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">Wilayah RT</th>
+                        <th class="px-6 py-3 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">Nama Usaha</th>
+                        <th class="px-6 py-3 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">Kontak WA</th>
+                        <th class="px-6 py-3 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">Status</th>
+                        <th class="px-6 py-3 text-right text-xs font-semibold text-slate-500 uppercase tracking-wider">Aksi Verifikasi</th>
+                    </tr>
+                </thead>
+                <tbody class="bg-white divide-y divide-slate-100 text-xs">
+                    @forelse ($umkms as $umkm)
+                    <tr class="hover:bg-slate-50/50 transition-colors">
+                        <td class="px-6 py-4 whitespace-nowrap font-medium text-[#4B465C]">
+                            {{ $umkm->user->fullname ?? $umkm->user->name }}
+                        </td>
+                        <td class="px-6 py-4 whitespace-nowrap">
+                            <span class="badge-vuexy-primary text-[10px]">
+                                {{ $umkm->user->rt ?? $umkm->user->wargaDetail->rt ?? 'RT 01' }} / RW 13
+                            </span>
+                        </td>
+                        <td class="px-6 py-4 whitespace-nowrap font-bold text-[#4B465C]">
+                            {{ $umkm->nama_usaha }}
+                        </td>
+                        <td class="px-6 py-4 whitespace-nowrap text-slate-500">
+                            {{ $umkm->no_wa ?? '-' }}
+                        </td>
+                        <td class="px-6 py-4 whitespace-nowrap">
+                            <span class="px-2.5 py-1 inline-flex text-[10px] leading-4 font-semibold rounded-full uppercase
+                                {{ in_array($umkm->status, ['aktif', 'disetujui']) ? 'bg-[#28C76F]/10 text-[#28C76F]' : ($umkm->status === 'pending' ? 'bg-[#FF9F43]/10 text-[#FF9F43]' : 'bg-[#EA5455]/10 text-[#EA5455]') }}">
+                                {{ ucfirst($umkm->status) }}
+                            </span>
+                        </td>
+                        <td class="px-6 py-4 whitespace-nowrap text-right font-medium">
+                            <form action="{{ route('admin.umkm.update', $umkm->id) }}" method="POST" class="inline-flex space-x-2">
+                                @csrf
+                                @method('PUT')
+                                <select name="status" class="text-xs border-slate-200 rounded-lg focus:ring-[#7367F0]/20 focus:border-[#7367F0]" onchange="this.form.submit()">
+                                    <option value="pending" {{ $umkm->status == 'pending' ? 'selected' : '' }}>Pending</option>
+                                    <option value="aktif" {{ in_array($umkm->status, ['aktif', 'disetujui']) ? 'selected' : '' }}>Disetujui / Aktif</option>
+                                    <option value="nonaktif" {{ $umkm->status == 'nonaktif' ? 'selected' : '' }}>Nonaktif</option>
+                                </select>
+                            </form>
+                        </td>
+                    </tr>
+                    @empty
+                    <tr>
+                        <td colspan="6" class="px-6 py-8 text-center text-slate-400">Belum ada UMKM terdaftar di wilayah RT ini.</td>
+                    </tr>
+                    @endforelse
+                </tbody>
+            </table>
         </div>
     </div>
 </x-app-layout>

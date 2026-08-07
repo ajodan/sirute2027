@@ -1,7 +1,27 @@
 <x-app-layout>
-    <div class="mb-6">
-        <h2 class="text-2xl font-bold text-gray-800">Daftar Aspirasi & Keluhan Warga</h2>
-        <p class="text-gray-600">Dengar masukan warga, koordinasi, dan tanggapi setiap aspirasi yang diajukan.</p>
+    <div class="mb-6 flex flex-col md:flex-row md:justify-between md:items-center gap-4">
+        <div>
+            <div class="flex items-center gap-2">
+                <h2 class="text-2xl font-bold text-gray-800">Daftar Aspirasi & Keluhan Warga</h2>
+                @if(in_array(auth()->user()->role_id, [3, 4]))
+                    <span class="badge-vuexy-primary text-xs font-bold px-3 py-1">Wilayah: {{ $userRt ?? 'RT 01' }} / RW 13</span>
+                @endif
+            </div>
+            <p class="text-gray-600 mt-1">Dengar masukan warga, koordinasi, dan tanggapi setiap aspirasi yang diajukan.</p>
+        </div>
+
+        @if(auth()->user()->role_id == 1)
+        <!-- RT Filter for Superadmin -->
+        <form method="GET" action="{{ route('admin.aspirasi.index') }}">
+            <select name="rt_filter" onchange="this.form.submit()" class="rounded-lg border-slate-200 text-xs font-semibold text-[#7367F0] focus:border-[#7367F0] focus:ring-[#7367F0]/20">
+                <option value="">Wilayah RT (Semua RT)</option>
+                <option value="RT 01" {{ ($rtFilter ?? '') == 'RT 01' ? 'selected' : '' }}>RT 01 / RW 13</option>
+                <option value="RT 02" {{ ($rtFilter ?? '') == 'RT 02' ? 'selected' : '' }}>RT 02 / RW 13</option>
+                <option value="RT 03" {{ ($rtFilter ?? '') == 'RT 03' ? 'selected' : '' }}>RT 03 / RW 13</option>
+                <option value="RT 04" {{ ($rtFilter ?? '') == 'RT 04' ? 'selected' : '' }}>RT 04 / RW 13</option>
+            </select>
+        </form>
+        @endif
     </div>
 
     @if(session('success'))
@@ -13,7 +33,10 @@
         <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-6">
             <div class="flex justify-between items-start gap-4 mb-3">
                 <div>
-                    <h3 class="text-lg font-bold text-gray-900">{{ $item->judul }}</h3>
+                    <div class="flex items-center gap-2">
+                        <h3 class="text-lg font-bold text-gray-900">{{ $item->judul }}</h3>
+                        <span class="badge-vuexy-primary text-[10px]">{{ $item->user->rt ?? $item->user->wargaDetail->rt ?? 'RT 01' }} / RW 13</span>
+                    </div>
                     <p class="text-xs text-gray-400 mt-0.5">
                         Oleh: <strong>{{ $item->user->fullname }}</strong> (Blok {{ $item->user->wargaDetail->blok_rumah ?? '-' }}) | {{ $item->created_at->format('d M Y H:i') }}
                     </p>
@@ -43,11 +66,11 @@
         @endforeach
 
         @if($aspirasis->isEmpty())
-        <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-6 text-center text-gray-500">Belum ada aspirasi atau laporan warga.</div>
+        <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-6 text-center text-gray-500">Belum ada aspirasi atau laporan warga di wilayah RT ini.</div>
         @endif
 
         <div>
-            {{ $aspirasis->links() }}
+            {{ $aspirasis->appends(request()->query())->links() }}
         </div>
     </div>
 

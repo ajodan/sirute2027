@@ -1,96 +1,102 @@
 <x-guest-layout>
-    <!-- Add margin top and bottom to handle scroll on small screens since it's a long form -->
-    <div class="relative w-full max-w-md mx-auto bg-white/40 backdrop-blur-md border border-white/30 shadow-[0_8px_32px_0_rgba(31,38,135,0.37)] rounded-2xl p-8 pt-12 my-20">
-        
-        <!-- Close Button -->
-        <a href="/" class="absolute top-4 right-4 w-8 h-8 bg-gray-900 rounded flex items-center justify-center text-white hover:bg-gray-800 transition-colors">
-            <i class="fa-solid fa-xmark text-lg"></i>
-        </a>
+    <div>
+        <!-- Title Header -->
+        <div class="mb-6">
+            <h2 class="text-xl font-bold text-[#4B465C] tracking-tight">Pendaftaran Warga Baru 📝</h2>
+            <p class="text-xs text-slate-400 mt-1">Lengkapi data di bawah ini untuk mendaftar ke sistem ManageRT</p>
+        </div>
 
-        <!-- Title -->
-        <h2 class="text-3xl font-bold text-gray-900 text-center mb-8">Register</h2>
-
-        <form method="POST" action="{{ route('register') }}">
+        <form method="POST" action="{{ route('register') }}" class="space-y-3.5">
             @csrf
 
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                 <!-- Fullname -->
-                <div class="relative mb-4">
-                    <input id="fullname" class="block w-full border-0 border-b-2 border-gray-800 bg-transparent px-0 py-2 text-gray-900 placeholder-gray-700 focus:ring-0 focus:border-gray-900 font-medium" type="text" name="fullname" :value="old('fullname')" required autofocus autocomplete="name" placeholder="Nama Lengkap" />
-                    <div class="absolute right-0 top-3 text-gray-800"><i class="fa-solid fa-user"></i></div>
-                    <x-input-error :messages="$errors->get('fullname')" class="mt-2 text-red-700 font-medium text-xs" />
+                <div>
+                    <label for="fullname" class="block text-xs font-semibold text-[#4B465C] mb-1">Nama Lengkap</label>
+                    <input id="fullname" type="text" name="fullname" :value="old('fullname')" required autofocus autocomplete="name" placeholder="John Doe" class="w-full px-3.5 py-2 rounded-lg border border-slate-200 text-xs text-[#4B465C] placeholder-slate-400 focus:outline-none focus:border-[#7367F0] focus:ring-2 focus:ring-[#7367F0]/20 transition-all">
+                    <x-input-error :messages="$errors->get('fullname')" class="mt-1 text-[#EA5455] font-medium text-[11px]" />
                 </div>
 
                 <!-- Username -->
-                <div class="relative mb-4">
-                    <input id="username" class="block w-full border-0 border-b-2 border-gray-800 bg-transparent px-0 py-2 text-gray-900 placeholder-gray-700 focus:ring-0 focus:border-gray-900 font-medium" type="text" name="username" :value="old('username')" required autocomplete="username" placeholder="Username" />
-                    <div class="absolute right-0 top-3 text-gray-800"><i class="fa-solid fa-at"></i></div>
-                    <x-input-error :messages="$errors->get('username')" class="mt-2 text-red-700 font-medium text-xs" />
+                <div>
+                    <label for="username" class="block text-xs font-semibold text-[#4B465C] mb-1">Username</label>
+                    <input id="username" type="text" name="username" :value="old('username')" required autocomplete="username" placeholder="johndoe" class="w-full px-3.5 py-2 rounded-lg border border-slate-200 text-xs text-[#4B465C] placeholder-slate-400 focus:outline-none focus:border-[#7367F0] focus:ring-2 focus:ring-[#7367F0]/20 transition-all">
+                    <x-input-error :messages="$errors->get('username')" class="mt-1 text-[#EA5455] font-medium text-[11px]" />
                 </div>
             </div>
 
             <!-- Email Address -->
-            <div class="relative mb-4">
-                <input id="email" class="block w-full border-0 border-b-2 border-gray-800 bg-transparent px-0 py-2 text-gray-900 placeholder-gray-700 focus:ring-0 focus:border-gray-900 font-medium" type="email" name="email" :value="old('email')" required autocomplete="email" placeholder="Email" />
-                <div class="absolute right-0 top-3 text-gray-800"><i class="fa-solid fa-envelope"></i></div>
-                <x-input-error :messages="$errors->get('email')" class="mt-2 text-red-700 font-medium text-xs" />
+            <div>
+                <label for="email" class="block text-xs font-semibold text-[#4B465C] mb-1">Email</label>
+                <input id="email" type="email" name="email" :value="old('email')" required autocomplete="email" placeholder="john@example.com" class="w-full px-3.5 py-2 rounded-lg border border-slate-200 text-xs text-[#4B465C] placeholder-slate-400 focus:outline-none focus:border-[#7367F0] focus:ring-2 focus:ring-[#7367F0]/20 transition-all">
+                <x-input-error :messages="$errors->get('email')" class="mt-1 text-[#EA5455] font-medium text-[11px]" />
             </div>
 
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                 <!-- No HP -->
-                <div class="relative mb-4">
-                    <input id="no_hp" class="block w-full border-0 border-b-2 border-gray-800 bg-transparent px-0 py-2 text-gray-900 placeholder-gray-700 focus:ring-0 focus:border-gray-900 font-medium" type="text" name="no_hp" :value="old('no_hp')" required placeholder="No HP/WhatsApp" />
-                    <div class="absolute right-0 top-3 text-gray-800"><i class="fa-solid fa-phone"></i></div>
-                    <x-input-error :messages="$errors->get('no_hp')" class="mt-2 text-red-700 font-medium text-xs" />
+                <div>
+                    <label for="no_hp" class="block text-xs font-semibold text-[#4B465C] mb-1">No HP / WA</label>
+                    <input id="no_hp" type="text" name="no_hp" :value="old('no_hp')" required placeholder="08123456789" class="w-full px-3.5 py-2 rounded-lg border border-slate-200 text-xs text-[#4B465C] placeholder-slate-400 focus:outline-none focus:border-[#7367F0] focus:ring-2 focus:ring-[#7367F0]/20 transition-all">
+                    <x-input-error :messages="$errors->get('no_hp')" class="mt-1 text-[#EA5455] font-medium text-[11px]" />
                 </div>
 
-                <!-- Blok Rumah -->
-                <div class="relative mb-4">
-                    <input id="blok_rumah" class="block w-full border-0 border-b-2 border-gray-800 bg-transparent px-0 py-2 text-gray-900 placeholder-gray-700 focus:ring-0 focus:border-gray-900 font-medium" type="text" name="blok_rumah" :value="old('blok_rumah')" required placeholder="Blok/Nomor Rumah" />
-                    <div class="absolute right-0 top-3 text-gray-800"><i class="fa-solid fa-house"></i></div>
-                    <x-input-error :messages="$errors->get('blok_rumah')" class="mt-2 text-red-700 font-medium text-xs" />
+                <!-- Pilihan RT (RW 13) -->
+                <div>
+                    <label for="rt" class="block text-xs font-semibold text-[#4B465C] mb-1">Wilayah RT (RW 13)</label>
+                    <select id="rt" name="rt" required class="w-full px-3.5 py-2 rounded-lg border border-slate-200 text-xs text-[#4B465C] focus:outline-none focus:border-[#7367F0] focus:ring-2 focus:ring-[#7367F0]/20 transition-all">
+                        <option value="RT 01" {{ old('rt') == 'RT 01' ? 'selected' : '' }}>RT 01 / RW 13</option>
+                        <option value="RT 02" {{ old('rt') == 'RT 02' ? 'selected' : '' }}>RT 02 / RW 13</option>
+                        <option value="RT 03" {{ old('rt') == 'RT 03' ? 'selected' : '' }}>RT 03 / RW 13</option>
+                        <option value="RT 04" {{ old('rt') == 'RT 04' ? 'selected' : '' }}>RT 04 / RW 13</option>
+                    </select>
+                    <x-input-error :messages="$errors->get('rt')" class="mt-1 text-[#EA5455] font-medium text-[11px]" />
                 </div>
             </div>
+
+            <!-- Blok Rumah -->
+            <div>
+                <label for="blok_rumah" class="block text-xs font-semibold text-[#4B465C] mb-1">Blok / No. Rumah</label>
+                <input id="blok_rumah" type="text" name="blok_rumah" :value="old('blok_rumah')" required placeholder="A3 / No 12" class="w-full px-3.5 py-2 rounded-lg border border-slate-200 text-xs text-[#4B465C] placeholder-slate-400 focus:outline-none focus:border-[#7367F0] focus:ring-2 focus:ring-[#7367F0]/20 transition-all">
+                <x-input-error :messages="$errors->get('blok_rumah')" class="mt-1 text-[#EA5455] font-medium text-[11px]" />
+            </div>
+
 
             <!-- No KK -->
-            <div class="relative mb-4">
-                <input id="no_kk" class="block w-full border-0 border-b-2 border-gray-800 bg-transparent px-0 py-2 text-gray-900 placeholder-gray-700 focus:ring-0 focus:border-gray-900 font-medium" type="text" name="no_kk" :value="old('no_kk')" required placeholder="Nomor Kartu Keluarga" />
-                <div class="absolute right-0 top-3 text-gray-800"><i class="fa-solid fa-address-card"></i></div>
-                <x-input-error :messages="$errors->get('no_kk')" class="mt-2 text-red-700 font-medium text-xs" />
+            <div>
+                <label for="no_kk" class="block text-xs font-semibold text-[#4B465C] mb-1">Nomor Kartu Keluarga (KK)</label>
+                <input id="no_kk" type="text" name="no_kk" :value="old('no_kk')" required placeholder="3201234567890001" class="w-full px-3.5 py-2 rounded-lg border border-slate-200 text-xs text-[#4B465C] placeholder-slate-400 focus:outline-none focus:border-[#7367F0] focus:ring-2 focus:ring-[#7367F0]/20 transition-all">
+                <x-input-error :messages="$errors->get('no_kk')" class="mt-1 text-[#EA5455] font-medium text-[11px]" />
             </div>
 
-            <!-- Password -->
-            <div class="relative mb-4">
-                <input id="password" class="block w-full border-0 border-b-2 border-gray-800 bg-transparent px-0 py-2 text-gray-900 placeholder-gray-700 focus:ring-0 focus:border-gray-900 font-medium" type="password" name="password" required autocomplete="new-password" placeholder="Password" />
-                <div class="absolute right-0 top-3 text-gray-800"><i class="fa-solid fa-lock"></i></div>
-                <x-input-error :messages="$errors->get('password')" class="mt-2 text-red-700 font-medium text-xs" />
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                <!-- Password -->
+                <div>
+                    <label for="password" class="block text-xs font-semibold text-[#4B465C] mb-1">Kata Sandi</label>
+                    <input id="password" type="password" name="password" required autocomplete="new-password" placeholder="••••••••" class="w-full px-3.5 py-2 rounded-lg border border-slate-200 text-xs text-[#4B465C] placeholder-slate-400 focus:outline-none focus:border-[#7367F0] focus:ring-2 focus:ring-[#7367F0]/20 transition-all">
+                    <x-input-error :messages="$errors->get('password')" class="mt-1 text-[#EA5455] font-medium text-[11px]" />
+                </div>
+
+                <!-- Confirm Password -->
+                <div>
+                    <label for="password_confirmation" class="block text-xs font-semibold text-[#4B465C] mb-1">Konfirmasi Kata Sandi</label>
+                    <input id="password_confirmation" type="password" name="password_confirmation" required autocomplete="new-password" placeholder="••••••••" class="w-full px-3.5 py-2 rounded-lg border border-slate-200 text-xs text-[#4B465C] placeholder-slate-400 focus:outline-none focus:border-[#7367F0] focus:ring-2 focus:ring-[#7367F0]/20 transition-all">
+                    <x-input-error :messages="$errors->get('password_confirmation')" class="mt-1 text-[#EA5455] font-medium text-[11px]" />
+                </div>
             </div>
 
-            <!-- Confirm Password -->
-            <div class="relative mb-8">
-                <input id="password_confirmation" class="block w-full border-0 border-b-2 border-gray-800 bg-transparent px-0 py-2 text-gray-900 placeholder-gray-700 focus:ring-0 focus:border-gray-900 font-medium" type="password" name="password_confirmation" required autocomplete="new-password" placeholder="Confirm Password" />
-                <div class="absolute right-0 top-3 text-gray-800"><i class="fa-solid fa-lock"></i></div>
-                <x-input-error :messages="$errors->get('password_confirmation')" class="mt-2 text-red-700 font-medium text-xs" />
-            </div>
-
-            <!-- Register Button -->
-            <div class="mb-4">
-                <button type="submit" class="w-full flex justify-center py-3 px-4 border border-transparent rounded-lg shadow text-sm font-bold text-white bg-[#152238] hover:bg-[#1e3a5f] focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[#152238] transition-colors">
-                    Register
+            <!-- Submit Button -->
+            <div class="pt-3">
+                <button type="submit" class="w-full bg-[#7367F0] hover:bg-[#675DD8] text-white font-semibold py-2.5 px-4 rounded-lg shadow-md shadow-[#7367F0]/30 transition-all text-xs flex items-center justify-center gap-2">
+                    <span>Daftarkan Akun Warga</span>
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"></path></svg>
                 </button>
             </div>
             
-            <div class="text-center text-sm font-medium text-gray-800">
-                Already registered? 
-                <a href="{{ route('login') }}" class="font-bold text-gray-900 hover:underline">Login here</a>
-            </div>
-            
-            <!-- Powered By -->
-            <div class="mt-8 text-center">
-                <p class="text-xs text-gray-600 font-medium tracking-wide">
-                    Powered By <span class="font-bold text-gray-900">Rics</span>
-                </p>
+            <div class="text-center pt-2 text-xs text-slate-500">
+                Sudah memiliki akun? 
+                <a href="{{ route('login') }}" class="font-bold text-[#7367F0] hover:text-[#675DD8]">Masuk di sini</a>
             </div>
         </form>
     </div>
 </x-guest-layout>
+

@@ -1,7 +1,27 @@
 <x-app-layout>
-    <div class="mb-6">
-        <h2 class="text-2xl font-bold text-gray-800">Manajemen Pengajuan Surat</h2>
-        <p class="text-gray-600">Proses permohonan surat domisili dan surat pengantar dari warga.</p>
+    <div class="mb-6 flex flex-col md:flex-row md:justify-between md:items-center gap-4">
+        <div>
+            <div class="flex items-center gap-2">
+                <h2 class="text-2xl font-bold text-gray-800">Manajemen Pengajuan Surat</h2>
+                @if(in_array(auth()->user()->role_id, [3, 4]))
+                    <span class="badge-vuexy-primary text-xs font-bold px-3 py-1">Wilayah: {{ $userRt ?? 'RT 01' }} / RW 13</span>
+                @endif
+            </div>
+            <p class="text-gray-600 mt-1">Proses permohonan surat domisili dan surat pengantar dari warga.</p>
+        </div>
+
+        @if(auth()->user()->role_id == 1)
+        <!-- RT Filter for Superadmin -->
+        <form method="GET" action="{{ route('admin.surat.index') }}">
+            <select name="rt_filter" onchange="this.form.submit()" class="rounded-lg border-slate-200 text-xs font-semibold text-[#7367F0] focus:border-[#7367F0] focus:ring-[#7367F0]/20">
+                <option value="">Wilayah RT (Semua RT)</option>
+                <option value="RT 01" {{ ($rtFilter ?? '') == 'RT 01' ? 'selected' : '' }}>RT 01 / RW 13</option>
+                <option value="RT 02" {{ ($rtFilter ?? '') == 'RT 02' ? 'selected' : '' }}>RT 02 / RW 13</option>
+                <option value="RT 03" {{ ($rtFilter ?? '') == 'RT 03' ? 'selected' : '' }}>RT 03 / RW 13</option>
+                <option value="RT 04" {{ ($rtFilter ?? '') == 'RT 04' ? 'selected' : '' }}>RT 04 / RW 13</option>
+            </select>
+        </form>
+        @endif
     </div>
 
     @if(session('success'))
@@ -13,6 +33,7 @@
             <thead class="bg-gray-50">
                 <tr>
                     <th class="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Warga</th>
+                    <th class="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">RT / RW</th>
                     <th class="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Jenis Surat</th>
                     <th class="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Keperluan</th>
                     <th class="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Nomor Surat</th>
@@ -26,6 +47,9 @@
                     <td class="px-6 py-4 whitespace-nowrap">
                         <div class="text-sm font-semibold text-gray-900">{{ $item->user->fullname }}</div>
                         <div class="text-xs text-gray-500">Blok {{ $item->user->wargaDetail->blok_rumah ?? '-' }} | Telp: {{ $item->user->no_hp ?? '-' }}</div>
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap">
+                        <span class="badge-vuexy-primary text-[10px]">{{ $item->user->rt ?? $item->user->wargaDetail->rt ?? 'RT 01' }} / RW 13</span>
                     </td>
                     <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900 capitalize">
                         {{ $item->jenis_surat }}
@@ -51,13 +75,13 @@
                 @endforeach
                 @if($surats->isEmpty())
                 <tr>
-                    <td colspan="6" class="px-6 py-4 text-center text-sm text-gray-500">Belum ada permohonan surat.</td>
+                    <td colspan="7" class="px-6 py-4 text-center text-sm text-gray-500">Belum ada permohonan surat di wilayah RT ini.</td>
                 </tr>
                 @endif
             </tbody>
         </table>
         <div class="p-4 border-t">
-            {{ $surats->links() }}
+            {{ $surats->appends(request()->query())->links() }}
         </div>
     </div>
 
