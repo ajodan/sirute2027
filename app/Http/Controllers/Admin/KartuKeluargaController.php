@@ -16,6 +16,7 @@ class KartuKeluargaController extends Controller
         $search = $request->input('search');
         $rtFilter = $request->input('rt_filter');
         $statusIuran = $request->input('status_iuran');
+        $statusPendudukFilter = $request->input('status_penduduk_id');
 
         $user = auth()->user();
         $roleId = $user->role_id;
@@ -36,38 +37,43 @@ class KartuKeluargaController extends Controller
         ]);
 
         if ($kkHeaderId) {
-            $query->where('hubungan_keluarga_id', $kkHeaderId);
+            $query->where('warga_details.hubungan_keluarga_id', $kkHeaderId);
         }
 
         // Scope per role
         if ($roleId == 4) {
             // Warga: hanya No KK sendiri
             if ($userNoKk) {
-                $query->where('no_kk', $userNoKk);
+                $query->where('warga_details.no_kk', $userNoKk);
             } else {
-                $query->where('user_id', $user->id);
+                $query->where('warga_details.user_id', $user->id);
             }
         } elseif (in_array($roleId, [3, 5]) && $userRt) {
             // Pengurus RT: hanya RT setempat
             $query->where(function($q) use ($userRt) {
-                $q->where('rt', $userRt)
+                $q->where('warga_details.rt', $userRt)
                   ->orWhereHas('user', fn($u) => $u->where('rt', $userRt));
             });
             $rtFilter = $userRt;
         } elseif ($rtFilter) {
             // Superadmin/RW: Filter RT
             $query->where(function($q) use ($rtFilter) {
-                $q->where('rt', $rtFilter)
+                $q->where('warga_details.rt', $rtFilter)
                   ->orWhereHas('user', fn($u) => $u->where('rt', $rtFilter));
             });
         }
 
         if ($search) {
             $query->where(function($q) use ($search) {
-                $q->where('no_kk', 'like', "%{$search}%")
-                  ->orWhere('nik', 'like', "%{$search}%")
-                  ->orWhereHas('user', fn($u) => $u->where('fullname', 'like', "%{$search}%"));
+                $q->where('warga_details.no_kk', 'like', "%{$search}%")
+                  ->orWhere('warga_details.nik', 'like', "%{$search}%")
+                  ->orWhereHas('user', fn($u) => $u->where('fullname', 'like', "%{$search}%"))
+                  ->orWhereHas('kartuKeluarga', fn($k) => $k->where('no_rumah', 'like', "%{$search}%"));
             });
+        }
+
+        if ($statusPendudukFilter) {
+            $query->where('warga_details.status_penduduk_id', $statusPendudukFilter);
         }
 
         if ($statusIuran) {
@@ -84,7 +90,14 @@ class KartuKeluargaController extends Controller
             }
         }
 
+        // Sort by no_rumah
+        $query->leftJoin('kartu_keluargas', 'warga_details.no_kk', '=', 'kartu_keluargas.no_kk')
+              ->select('warga_details.*')
+              ->orderByRaw('LENGTH(kartu_keluargas.no_rumah) ASC')
+              ->orderBy('kartu_keluargas.no_rumah', 'ASC');
+
         $kartuKeluargas = $query->paginate(15);
+        $statusPenduduks = \App\Models\StatusPenduduk::all();
 
         // Preload counts of family members for each KK
         $noKkList = $kartuKeluargas->pluck('no_kk')->filter();
@@ -100,6 +113,8 @@ class KartuKeluargaController extends Controller
             'search',
             'rtFilter',
             'statusIuran',
+            'statusPendudukFilter',
+            'statusPenduduks',
             'userRt',
             'roleId'
         ));

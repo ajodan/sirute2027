@@ -10,6 +10,8 @@ use App\Models\Tagihan;
 use App\Models\Pengumuman;
 use App\Models\Agenda;
 use App\Models\SuratPengajuan;
+use App\Models\WargaDetail;
+use App\Models\HubunganKeluarga;
 use Carbon\Carbon;
 
 class DashboardController extends Controller
@@ -25,6 +27,70 @@ class DashboardController extends Controller
             'warga' => $this->wargaDashboard(),
             default => abort(403, 'Unauthorized action.'),
         };
+    }
+
+    private function getDemographicStats($userRt = null)
+    {
+        $query = \App\Models\WargaDetail::query();
+        
+        if ($userRt && $userRt !== 'Semua RT') {
+            $query->where(function($q) use ($userRt) {
+                $q->where('warga_details.rt', $userRt)
+                  ->orWhereHas('user', fn($u) => $u->where('users.rt', $userRt));
+            });
+        }
+
+        $jenisKelaminStats = (clone $query)->selectRaw('jenis_kelamin, count(id) as count')
+            ->whereNotNull('jenis_kelamin')
+            ->groupBy('jenis_kelamin')
+            ->pluck('count', 'jenis_kelamin')->toArray();
+
+        $pendidikanStats = (clone $query)->join('pendidikans', 'warga_details.pendidikan_id', '=', 'pendidikans.id')
+            ->selectRaw('pendidikans.nama, count(warga_details.id) as count')
+            ->groupBy('pendidikans.nama')
+            ->pluck('count', 'nama')->toArray();
+
+        $pekerjaanStats = (clone $query)->join('pekerjaans', 'warga_details.pekerjaan_id', '=', 'pekerjaans.id')
+            ->selectRaw('pekerjaans.nama, count(warga_details.id) as count')
+            ->groupBy('pekerjaans.nama')
+            ->pluck('count', 'nama')->toArray();
+
+        $statusPerkawinanStats = (clone $query)->join('status_perkawinans', 'warga_details.status_perkawinan_id', '=', 'status_perkawinans.id')
+            ->selectRaw('status_perkawinans.nama, count(warga_details.id) as count')
+            ->groupBy('status_perkawinans.nama')
+            ->pluck('count', 'nama')->toArray();
+
+        $usiaStats = ['Balita (0-5)' => 0, 'Anak (6-17)' => 0, 'Dewasa (18-59)' => 0, 'Lansia (60+)' => 0];
+        $wargaDetails = (clone $query)->whereNotNull('tanggal_lahir')->get(['tanggal_lahir']);
+        foreach ($wargaDetails as $warga) {
+            $age = \Carbon\Carbon::parse($warga->tanggal_lahir)->age;
+            if ($age <= 5) {
+                $usiaStats['Balita (0-5)']++;
+            } elseif ($age <= 17) {
+                $usiaStats['Anak (6-17)']++;
+            } elseif ($age <= 59) {
+                $usiaStats['Dewasa (18-59)']++;
+            } else {
+                $usiaStats['Lansia (60+)']++;
+            }
+        }
+
+        $hubunganKeluargaStats = (clone $query)->join('hubungan_keluargas', 'warga_details.hubungan_keluarga_id', '=', 'hubungan_keluargas.id')
+            ->selectRaw('hubungan_keluargas.nama, count(warga_details.id) as count')
+            ->groupBy('hubungan_keluargas.nama')
+            ->pluck('count', 'nama')->toArray();
+
+        $statusPendudukStats = (clone $query)->join('status_penduduks', 'warga_details.status_penduduk_id', '=', 'status_penduduks.id')
+            ->selectRaw('status_penduduks.nama, count(warga_details.id) as count')
+            ->groupBy('status_penduduks.nama')
+            ->pluck('count', 'nama')->toArray();
+
+        $agamaStats = (clone $query)->join('agamas', 'warga_details.agama_id', '=', 'agamas.id')
+            ->selectRaw('agamas.nama, count(warga_details.id) as count')
+            ->groupBy('agamas.nama')
+            ->pluck('count', 'nama')->toArray();
+
+        return compact('jenisKelaminStats', 'pendidikanStats', 'pekerjaanStats', 'statusPerkawinanStats', 'usiaStats', 'hubunganKeluargaStats', 'statusPendudukStats', 'agamaStats');
     }
 
     private function superadminDashboard()
@@ -74,7 +140,9 @@ class DashboardController extends Controller
             'pengeluaran' => $pengeluaranData,
         ];
 
-        return view('superadmin.dashboard', compact('totalWarga', 'totalKas', 'aspirasiBaru', 'tunggakan', 'roleDistribution', 'kasTrend'));
+        $demografi = $this->getDemographicStats();
+
+        return view('superadmin.dashboard', array_merge(compact('totalWarga', 'totalKas', 'aspirasiBaru', 'tunggakan', 'roleDistribution', 'kasTrend'), $demografi));
     }
 
     private function adminDashboard()
@@ -95,6 +163,39 @@ class DashboardController extends Controller
             $q->where('status_warga', 'aktif');
         })->count();
 
+        // Status Penempatan: breakdown jumlah warga berdasarkan status_warga
+        $statusPenempatanCounts = \App\Models\WargaDetail::where(function($q) use ($userRt) {
+                $q->where('rt', $userRt)
+                  ->orWhereHas('user', fn($u) => $u->where('rt', $userRt));
+            })
+            ->selectRaw('status_warga, count(id) as count')
+            ->groupBy('status_warga')
+            ->pluck('count', 'status_warga')
+            ->toArray();
+
+        // Jumlah Kartu Keluarga di RT ini
+        // Konsisten dengan KartuKeluargaController: hitung berdasarkan Kepala Keluarga,
+        // fallback ke no_kk unik bila data hubungan keluarga belum lengkap.
+        $kkBaseQuery = WargaDetail::where(function($q) use ($userRt) {
+            $q->where('rt', $userRt)
+              ->orWhereHas('user', fn($u) => $u->where('rt', $userRt));
+        });
+
+        $kkHeaderId = HubunganKeluarga::where('nama', 'like', '%Kepala Keluarga%')->value('id');
+
+        $countByKepala = $kkHeaderId
+            ? (clone $kkBaseQuery)->where('hubungan_keluarga_id', $kkHeaderId)->count()
+            : 0;
+
+        $countByNoKk = (clone $kkBaseQuery)
+            ->whereNotNull('no_kk')
+            ->where('no_kk', '!=', '')
+            ->pluck('no_kk')
+            ->unique()
+            ->count();
+
+        $kkCount = max($countByKepala, $countByNoKk);
+
         // Scope Pengumuman to Semua RT or specific RT
         $pengumumanQuery = Pengumuman::where(function($q) use ($userRt) {
             $q->whereNull('rt_target')
@@ -102,7 +203,6 @@ class DashboardController extends Controller
               ->orWhere('rt_target', $userRt);
         });
 
-        $pengumumanCount = (clone $pengumumanQuery)->count();
         $latestPengumuman = (clone $pengumumanQuery)->latest()->limit(3)->get();
 
         // Scope Agenda
@@ -152,17 +252,20 @@ class DashboardController extends Controller
             'data' => $suratData,
         ];
 
-        return view('admin.dashboard', compact(
-            'wargaCount', 
-            'aktifCount', 
-            'pengumumanCount', 
-            'agendaCount', 
-            'latestPengumuman', 
-            'upcomingAgenda', 
-            'demografiWarga', 
+        $demografiDetail = $this->getDemographicStats($userRt);
+
+        return view('admin.dashboard', array_merge(compact(
+            'wargaCount',
+            'aktifCount',
+            'kkCount',
+            'agendaCount',
+            'latestPengumuman',
+            'upcomingAgenda',
+            'demografiWarga',
             'trendSurat',
-            'userRt'
-        ));
+            'userRt',
+            'statusPenempatanCounts'
+        ), $demografiDetail));
     }
 
     private function wargaDashboard()

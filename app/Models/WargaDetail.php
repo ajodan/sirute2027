@@ -11,6 +11,11 @@ class WargaDetail extends Model
 
     protected $guarded = [];
 
+    public function getNamaAttribute()
+    {
+        return $this->user->fullname ?? '-';
+    }
+
     public function user()
     {
         return $this->belongsTo(\App\Models\User::class);

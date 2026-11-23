@@ -14,7 +14,7 @@
     <!-- Search & Filter -->
     <div class="mb-4 bg-white rounded-xl shadow-sm border border-gray-100 p-4">
         <form action="{{ route('admin.kartu-keluarga.index') }}" method="GET" class="flex flex-col md:flex-row gap-3">
-            <input type="text" name="search" value="{{ $search ?? '' }}" placeholder="Cari Nomor KK, NIK, atau Nama Kepala Keluarga..." class="flex-1 rounded-lg border-gray-300 text-sm focus:border-indigo-500 focus:ring-indigo-500">
+            <input type="text" name="search" value="{{ $search ?? '' }}" placeholder="Cari Nomor KK, NIK, Nama Kepala Keluarga, atau No Rumah..." class="flex-1 rounded-lg border-gray-300 text-sm focus:border-indigo-500 focus:ring-indigo-500">
             
             @if(in_array($roleId, [1, 2]))
             <select name="rt_filter" class="rounded-lg border-gray-300 text-sm font-semibold text-[#7367F0]">
@@ -33,6 +33,17 @@
                 <option value="belum_ada" {{ ($statusIuran ?? '') == 'belum_ada' ? 'selected' : '' }}>Belum Ada</option>
             </select>
 
+            <select name="status_penduduk_id" class="rounded-lg border-gray-300 text-sm font-medium">
+                <option value="">Status Penduduk (Semua)</option>
+                @if(isset($statusPenduduks))
+                    @foreach($statusPenduduks as $sp)
+                        <option value="{{ $sp->id }}" {{ ($statusPendudukFilter ?? '') == $sp->id ? 'selected' : '' }}>
+                            {{ $sp->nama }}
+                        </option>
+                    @endforeach
+                @endif
+            </select>
+
             <button type="submit" class="px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition text-xs font-bold">Filter</button>
         </form>
     </div>
@@ -44,6 +55,7 @@
                     <tr>
                         <th class="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Nomor KK</th>
                         <th class="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Kepala Keluarga</th>
+                        <th class="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Status Penduduk</th>
                         <th class="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">RT / RW</th>
                         <th class="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Blok Rumah</th>
                         <th class="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Jumlah Anggota</th>
@@ -79,6 +91,21 @@
                             </div>
                         </td>
                         <td class="px-6 py-4 whitespace-nowrap">
+                            @php
+                                $spNamaKK = $item->statusPenduduk?->nama ?? '-';
+                                $spBadgeKK = match(true) {
+                                    str_contains(strtolower($spNamaKK), 'tetap') => 'bg-emerald-100 text-emerald-800 border-emerald-200',
+                                    str_contains(strtolower($spNamaKK), 'kontrak') || str_contains(strtolower($spNamaKK), 'kost') => 'bg-amber-100 text-amber-800 border-amber-200',
+                                    str_contains(strtolower($spNamaKK), 'pindah') => 'bg-red-100 text-red-800 border-red-200',
+                                    str_contains(strtolower($spNamaKK), 'sementara') || str_contains(strtolower($spNamaKK), 'transit') => 'bg-blue-100 text-blue-800 border-blue-200',
+                                    default => 'bg-gray-100 text-gray-800 border-gray-200',
+                                };
+                            @endphp
+                            <span class="px-2.5 py-1 inline-flex text-xs leading-5 font-bold rounded-full border {{ $spBadgeKK }}">
+                                {{ $spNamaKK }}
+                            </span>
+                        </td>
+                        <td class="px-6 py-4 whitespace-nowrap">
                             <span class="badge-vuexy-primary text-[10px]">{{ $item->rt ?? $item->user->rt ?? 'RT 01' }} / RW 13</span>
                         </td>
                         <td class="px-6 py-4 whitespace-nowrap text-sm font-bold text-gray-800">
@@ -106,7 +133,7 @@
                     @endforeach
                     @if($kartuKeluargas->isEmpty())
                     <tr>
-                        <td colspan="7" class="px-6 py-4 text-center text-sm text-gray-500">Belum ada data Kartu Keluarga terdaftar.</td>
+                        <td colspan="8" class="px-6 py-4 text-center text-sm text-gray-500">Belum ada data Kartu Keluarga terdaftar.</td>
                     </tr>
                     @endif
                 </tbody>

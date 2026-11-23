@@ -16,9 +16,11 @@ use Illuminate\Support\Facades\Route;
 
 // Public Frontend Routes
 Route::get('/', [\App\Http\Controllers\PublicController::class, 'index'])->name('public.home');
+Route::get('/statistik', [\App\Http\Controllers\PublicController::class, 'statistik'])->name('public.statistik');
 Route::get('/pengumuman-publik', [\App\Http\Controllers\PublicController::class, 'pengumuman'])->name('public.pengumuman');
 Route::get('/agenda-publik', [\App\Http\Controllers\PublicController::class, 'agenda'])->name('public.agenda');
 Route::get('/transparansi-kas', [\App\Http\Controllers\PublicController::class, 'transparansi'])->name('public.transparansi');
+Route::get('/bank-sampah', [\App\Http\Controllers\PublicController::class, 'bankSampah'])->name('public.bank-sampah');
 Route::get('/umkm-publik', [\App\Http\Controllers\PublicController::class, 'umkm'])->name('public.umkm');
 
 
@@ -116,6 +118,7 @@ Route::middleware(['auth', 'role:bendahara|admin'])->prefix('admin')->name('admi
     Route::resource('setoran', \App\Http\Controllers\Admin\SetoranSampahController::class)->except(['show']);
     Route::get('penarikan', [\App\Http\Controllers\Admin\PenarikanBankSampahController::class, 'index'])->name('penarikan.index');
     Route::put('penarikan/{penarikan}', [\App\Http\Controllers\Admin\PenarikanBankSampahController::class, 'update'])->name('penarikan.update');
+    Route::get('bank-sampah-laporan', [\App\Http\Controllers\PublicController::class, 'bankSampah'])->name('bank-sampah.laporan');
     
 });
 
@@ -175,6 +178,19 @@ Route::middleware('auth')->group(function () {
     Route::get('warga/kegiatan/{kegiatan}', [\App\Http\Controllers\Warga\KegiatanController::class, 'show'])->name('warga.kegiatan.show');
     Route::post('warga/kegiatan/{kegiatan}/rsvp', [\App\Http\Controllers\Warga\KegiatanController::class, 'rsvp'])->name('warga.kegiatan.rsvp');
     Route::delete('warga/kegiatan/{kegiatan}/rsvp', [\App\Http\Controllers\Warga\KegiatanController::class, 'batalRsvp'])->name('warga.kegiatan.rsvp.batal');
+});
+
+// Statistik RW - accessible by all authenticated users (read-only)
+Route::middleware('auth')->prefix('admin')->name('admin.')->group(function () {
+    Route::get('statistik-rw', [\App\Http\Controllers\Admin\StatistikRwController::class, 'index'])->name('statistik-rw.index');
+    Route::get('statistik-rw/rt/{rt}', [\App\Http\Controllers\Admin\StatistikRwController::class, 'getRtDetail'])->name('statistik-rw.rt-detail');
+
+    // DPT – Daftar Pemilih Tetap (UU No. 7/2017)
+    Route::get('dpt', [\App\Http\Controllers\Admin\DptController::class, 'index'])->name('dpt.index');
+    Route::get('dpt/nik', [\App\Http\Controllers\Admin\DptController::class, 'index'])->name('dpt.nik');
+    Route::get('dpt/kk', [\App\Http\Controllers\Admin\DptController::class, 'indexKk'])->name('dpt.kk');
+    Route::get('dpt/export', [\App\Http\Controllers\Admin\DptController::class, 'exportPdf'])->name('dpt.export');
+    Route::get('dpt/kk/export', [\App\Http\Controllers\Admin\DptController::class, 'exportKkPdf'])->name('dpt.kk.export');
 });
 
 Route::middleware('auth')->group(function () {

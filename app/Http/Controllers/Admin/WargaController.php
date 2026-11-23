@@ -23,18 +23,18 @@ class WargaController extends Controller
         $userRt = $user->rt ?? $user->wargaDetail->rt ?? null;
         $userNoKk = $user->wargaDetail->no_kk ?? null;
 
-        $query = \App\Models\User::whereHas('role', function($q) {
+        $query = \App\Models\User::whereHas('role', function ($q) {
             $q->where('name', 'warga');
         })->with([
-            'wargaDetail.kartuKeluarga',
-            'wargaDetail.agama',
-            'wargaDetail.statusPerkawinan',
-            'wargaDetail.hubunganKeluarga',
-            'wargaDetail.pekerjaan',
-            'wargaDetail.pendidikan',
-            'wargaDetail.statusPenduduk',
-            'tagihans'
-        ]);
+                    'wargaDetail.kartuKeluarga',
+                    'wargaDetail.agama',
+                    'wargaDetail.statusPerkawinan',
+                    'wargaDetail.hubunganKeluarga',
+                    'wargaDetail.pekerjaan',
+                    'wargaDetail.pendidikan',
+                    'wargaDetail.statusPenduduk',
+                    'tagihans'
+                ]);
 
         if ($roleId == 4) {
             if ($userNoKk) {
@@ -43,9 +43,9 @@ class WargaController extends Controller
                 $query->where('id', $user->id);
             }
         } elseif ($roleId == 3 && $userRt) {
-            $query->where(function($q) use ($userRt) {
+            $query->where(function ($q) use ($userRt) {
                 $q->where('rt', $userRt)
-                  ->orWhereHas('wargaDetail', fn($wd) => $wd->where('rt', $userRt));
+                    ->orWhereHas('wargaDetail', fn($wd) => $wd->where('rt', $userRt));
             });
         }
 
@@ -66,68 +66,75 @@ class WargaController extends Controller
         $statusWarga = $request->input('status_warga');
         $statusIuran = $request->input('status_iuran');
         $rtFilter = $request->input('rt_filter');
+        $statusPendudukFilter = $request->input('status_penduduk_id');
 
         $user = auth()->user();
         $roleId = $user->role_id;
         $userRt = $user->rt ?? $user->wargaDetail->rt ?? null;
         $userNoKk = $user->wargaDetail->no_kk ?? null;
 
-        $query = \App\Models\User::whereHas('role', function($q) {
+        $query = \App\Models\User::whereHas('role', function ($q) {
             $q->where('name', 'warga');
         })->with([
-            'wargaDetail.kartuKeluarga',
-            'wargaDetail.agama',
-            'wargaDetail.statusPerkawinan',
-            'wargaDetail.hubunganKeluarga',
-            'wargaDetail.pekerjaan',
-            'wargaDetail.pendidikan',
-            'wargaDetail.statusPenduduk',
-            'tagihans'
-        ])->orderBy('created_at', 'desc');
+                    'wargaDetail.kartuKeluarga',
+                    'wargaDetail.agama',
+                    'wargaDetail.statusPerkawinan',
+                    'wargaDetail.hubunganKeluarga',
+                    'wargaDetail.pekerjaan',
+                    'wargaDetail.pendidikan',
+                    'wargaDetail.statusPenduduk',
+                    'tagihans'
+                ])->orderBy('created_at', 'desc');
 
         if ($roleId == 4) {
             if ($userNoKk) {
-                $query->whereHas('wargaDetail', function($q) use ($userNoKk) {
+                $query->whereHas('wargaDetail', function ($q) use ($userNoKk) {
                     $q->where('no_kk', $userNoKk);
                 });
             } else {
                 $query->where('id', $user->id);
             }
         } elseif ($roleId == 3 && $userRt) {
-            $query->where(function($q) use ($userRt) {
+            $query->where(function ($q) use ($userRt) {
                 $q->where('rt', $userRt)
-                  ->orWhereHas('wargaDetail', fn($wd) => $wd->where('rt', $userRt));
+                    ->orWhereHas('wargaDetail', fn($wd) => $wd->where('rt', $userRt));
             });
             $rtFilter = $userRt;
         } elseif ($rtFilter) {
-            $query->where(function($q) use ($rtFilter) {
+            $query->where(function ($q) use ($rtFilter) {
                 $q->where('rt', $rtFilter)
-                  ->orWhereHas('wargaDetail', fn($wd) => $wd->where('rt', $rtFilter));
+                    ->orWhereHas('wargaDetail', fn($wd) => $wd->where('rt', $rtFilter));
             });
         }
 
         if ($search) {
-            $query->where(function($q) use ($search) {
+            $query->where(function ($q) use ($search) {
                 $q->where('fullname', 'like', "%{$search}%")
-                  ->orWhere('email', 'like', "%{$search}%")
-                  ->orWhere('no_hp', 'like', "%{$search}%")
-                  ->orWhereHas('wargaDetail', fn($wd) => $wd->where('nik', 'like', "%{$search}%"));
+                    ->orWhere('email', 'like', "%{$search}%")
+                    ->orWhere('no_hp', 'like', "%{$search}%")
+                    ->orWhereHas('wargaDetail', fn($wd) => $wd->where('nik', 'like', "%{$search}%"));
             });
         }
 
         if ($statusWarga) {
-            $query->whereHas('wargaDetail', function($q) use ($statusWarga) {
+            $query->whereHas('wargaDetail', function ($q) use ($statusWarga) {
                 $q->where('status_warga', $statusWarga);
+            });
+        }
+
+        if ($statusPendudukFilter) {
+            $query->whereHas('wargaDetail', function ($q) use ($statusPendudukFilter) {
+                $q->where('status_penduduk_id', $statusPendudukFilter);
             });
         }
 
         if ($statusIuran) {
             if ($statusIuran === 'menunggak') {
-                $query->whereHas('tagihans', function($q) {
+                $query->whereHas('tagihans', function ($q) {
                     $q->whereIn('status', ['menunggak', 'belum_dibayar']);
                 });
             } else if ($statusIuran === 'lunas') {
-                $query->whereHas('tagihans')->whereDoesntHave('tagihans', function($q) {
+                $query->whereHas('tagihans')->whereDoesntHave('tagihans', function ($q) {
                     $q->whereIn('status', ['menunggak', 'belum_dibayar']);
                 });
             } else if ($statusIuran === 'belum_ada') {
@@ -136,7 +143,8 @@ class WargaController extends Controller
         }
 
         $warga = $query->paginate(20);
-        return view('admin.warga.index', compact('warga', 'search', 'statusWarga', 'statusIuran', 'rtFilter', 'userRt', 'userNoKk', 'roleId'));
+        $statusPenduduks = StatusPenduduk::all();
+        return view('admin.warga.index', compact('warga', 'search', 'statusWarga', 'statusIuran', 'rtFilter', 'userRt', 'userNoKk', 'roleId', 'statusPenduduks', 'statusPendudukFilter'));
     }
 
     public function create()
@@ -167,7 +175,7 @@ class WargaController extends Controller
 
         $request->validate([
             'fullname' => ['required', 'string', 'max:255'],
-            'email' => ['required', 'string', 'lowercase', 'email', 'max:255', 'unique:'.\App\Models\User::class],
+            'email' => ['nullable', 'string', 'lowercase', 'email', 'max:255'],
             'password' => ['nullable', 'string'],
             'no_hp' => ['nullable', 'string', 'max:20'],
             'alamat' => ['nullable', 'string'],
@@ -185,7 +193,7 @@ class WargaController extends Controller
             'no_rumah' => ['nullable', 'string', 'max:30'],
             'alamat_domisili' => ['nullable', 'string'],
             'alamat_ktp' => ['nullable', 'string'],
-            'status_warga' => ['required', 'in:aktif,pindah'],
+            'status_warga' => ['required', 'in:aktif,pindah,meninggal,tidak_aktif'],
             'rt' => in_array($roleId, [3, 5]) ? ['nullable'] : ['required', 'string', 'in:RT 01,RT 02,RT 03,RT 04'],
             'photo' => ['nullable', 'image', 'mimes:jpg,jpeg,png', 'max:1024'],
         ]);
@@ -196,9 +204,12 @@ class WargaController extends Controller
         $cleanKtp = preg_replace('/[^0-9]/', '', $request->nik ?: $request->no_kk);
         $rawPassword = strlen($cleanKtp) >= 8 ? substr($cleanKtp, -8) : ($request->password ?: '12345678');
 
-        // Auto-generate username jika tidak diisi
-        $emailPrefix = explode('@', $request->email)[0];
-        $autoUsername = preg_replace('/[^a-zA-Z0-9_]/', '', strtolower($emailPrefix)) . '_' . substr(uniqid(), -4);
+        // Auto-set username menggunakan NIK (jika NIK sudah terpakai user lain, tambahkan suffix unik)
+        $baseUsername = $request->nik ?: ($request->no_kk ?: 'warga');
+        $autoUsername = $baseUsername;
+        if (\App\Models\User::where('username', $autoUsername)->exists()) {
+            $autoUsername = $baseUsername . '_' . substr(uniqid(), -4);
+        }
 
         // Upload Foto Warga jika ada
         $photoPath = null;
@@ -209,10 +220,16 @@ class WargaController extends Controller
             $photoPath = 'uploads/warga_photos/' . $filename;
         }
 
+        // Generate email otomatis berformat nik@blokc.web.id jika email kosong
+        $cleanUsername = preg_replace('/[^a-zA-Z0-9_\-]/', '', $autoUsername);
+        $emailValue = $request->filled('email')
+            ? $request->email
+            : (strtolower($cleanUsername) . '@blokc.web.id');
+
         $user = \App\Models\User::create([
             'fullname' => $request->fullname,
             'username' => $autoUsername,
-            'email' => $request->email,
+            'email' => $emailValue,
             'password' => Hash::make($rawPassword),
             'role_id' => $roleWarga->id,
             'no_hp' => $request->no_hp,
@@ -316,7 +333,7 @@ class WargaController extends Controller
 
         $request->validate([
             'fullname' => ['required', 'string', 'max:255'],
-            'email' => ['required', 'string', 'lowercase', 'email', 'max:255', 'unique:'.\App\Models\User::class.',email,'.$warga->id],
+            'email' => ['nullable', 'string', 'lowercase', 'email', 'max:255'],
             'no_hp' => ['nullable', 'string', 'max:20'],
             'alamat' => ['nullable', 'string'],
             'no_kk' => ['required', 'string', 'max:30'],
@@ -333,14 +350,25 @@ class WargaController extends Controller
             'no_rumah' => ['nullable', 'string', 'max:30'],
             'alamat_domisili' => ['nullable', 'string'],
             'alamat_ktp' => ['nullable', 'string'],
-            'status_warga' => ['required', 'in:aktif,pindah'],
+            'status_warga' => ['required', 'in:aktif,pindah,meninggal,tidak_aktif'],
             'rt' => in_array($roleId, [3, 5]) ? ['nullable'] : ['required', 'string', 'in:RT 01,RT 02,RT 03,RT 04'],
             'photo' => ['nullable', 'image', 'mimes:jpg,jpeg,png', 'max:1024'],
         ]);
 
+        $baseUsernameUpdate = $request->nik ?: ($warga->username ?: $request->no_kk);
+        $usernameUpdate = $baseUsernameUpdate;
+        if (\App\Models\User::where('username', $usernameUpdate)->where('id', '!=', $warga->id)->exists()) {
+            $usernameUpdate = $baseUsernameUpdate . '_' . substr(uniqid(), -4);
+        }
+        $cleanUsername = preg_replace('/[^a-zA-Z0-9_\-]/', '', $usernameUpdate);
+        $emailValue = $request->filled('email')
+            ? $request->email
+            : (strtolower($cleanUsername) . '@blokc.web.id');
+
         $warga->update([
             'fullname' => $request->fullname,
-            'email' => $request->email,
+            'username' => $usernameUpdate,
+            'email' => $emailValue,
             'no_hp' => $request->no_hp,
             'alamat' => $request->alamat_domisili ?: $request->alamat,
             'rt' => $targetRt,

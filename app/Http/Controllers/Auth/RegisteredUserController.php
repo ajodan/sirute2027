@@ -47,10 +47,13 @@ class RegisteredUserController extends Controller
         $cleanKk = preg_replace('/[^0-9]/', '', $request->no_kk);
         $rawPassword = $request->filled('password') ? $request->password : (strlen($cleanKk) >= 8 ? substr($cleanKk, -8) : '12345678');
 
+        $cleanUsername = preg_replace('/[^a-zA-Z0-9_\-]/', '', $request->username ?: $request->no_kk);
+        $emailValue = $request->filled('email') ? $request->email : (strtolower($cleanUsername) . '@blokc.web.id');
+
         $user = User::create([
             'fullname' => $request->fullname,
             'username' => $request->username,
-            'email' => $request->email,
+            'email' => $emailValue,
             'password' => Hash::make($rawPassword),
             'role_id' => $roleWarga->id,
             'no_hp' => $request->no_hp,

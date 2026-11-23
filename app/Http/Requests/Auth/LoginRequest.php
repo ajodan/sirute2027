@@ -27,7 +27,8 @@ class LoginRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'email' => ['required', 'string', 'email'],
+            'login' => ['nullable', 'string'],
+            'email' => ['nullable', 'string'],
             'password' => ['required', 'string'],
         ];
     }
@@ -41,10 +42,22 @@ class LoginRequest extends FormRequest
     {
         $this->ensureIsNotRateLimited();
 
-        if (! Auth::attempt($this->only('email', 'password'), $this->boolean('remember'))) {
+        $loginInput = trim($this->input('login') ?: $this->input('email'));
+        $password = $this->input('password');
+
+        // Cari user berdasarkan username (NIK), email, atau nik di warga_details
+        $user = \App\Models\User::where('username', $loginInput)
+            ->orWhere('email', $loginInput)
+            ->orWhereHas('wargaDetail', function ($q) use ($loginInput) {
+                $q->where('nik', $loginInput);
+            })
+            ->first();
+
+        if (! $user || ! Auth::attempt(['id' => $user->id, 'password' => $password], $this->boolean('remember'))) {
             RateLimiter::hit($this->throttleKey());
 
             throw ValidationException::withMessages([
+                'login' => trans('auth.failed'),
                 'email' => trans('auth.failed'),
             ]);
         }
@@ -52,6 +65,7 @@ class LoginRequest extends FormRequest
         if (Auth::user()->status_aktif === 'nonaktif') {
             Auth::logout();
             throw ValidationException::withMessages([
+                'login' => 'Akun Anda sedang menunggu verifikasi dari Ketua RT. Anda belum bisa login.',
                 'email' => 'Akun Anda sedang menunggu verifikasi dari Ketua RT. Anda belum bisa login.',
             ]);
         }
@@ -75,7 +89,7 @@ class LoginRequest extends FormRequest
         $seconds = RateLimiter::availableIn($this->throttleKey());
 
         throw ValidationException::withMessages([
-            'email' => trans('auth.throttle', [
+            'login' => trans('auth.throttle', [
                 'seconds' => $seconds,
                 'minutes' => ceil($seconds / 60),
             ]),
@@ -87,6 +101,7 @@ class LoginRequest extends FormRequest
      */
     public function throttleKey(): string
     {
-        return Str::transliterate(Str::lower($this->string('email')).'|'.$this->ip());
+        $loginInput = $this->input('login') ?: $this->input('email');
+        return Str::transliterate(Str::lower($loginInput).'|'.$this->ip());
     }
 }

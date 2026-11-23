@@ -80,6 +80,41 @@
         </div>
     </div>
 
+    <!-- Demografi Kependudukan Charts Section -->
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+        <!-- Chart 3: Jenis Kelamin -->
+        <div class="bg-white rounded-xl border border-slate-200/60 p-6 shadow-vuexy-sm">
+            <h3 class="text-base font-semibold text-[#4B465C] mb-4">Statistik Jenis Kelamin</h3>
+            <div class="relative h-64">
+                <canvas id="jenisKelaminChart"></canvas>
+            </div>
+        </div>
+
+        <!-- Chart 4: Pendidikan -->
+        <div class="bg-white rounded-xl border border-slate-200/60 p-6 shadow-vuexy-sm">
+            <h3 class="text-base font-semibold text-[#4B465C] mb-4">Statistik Pendidikan</h3>
+            <div class="relative h-64">
+                <canvas id="pendidikanChart"></canvas>
+            </div>
+        </div>
+
+        <!-- Chart 5: Pekerjaan -->
+        <div class="bg-white rounded-xl border border-slate-200/60 p-6 shadow-vuexy-sm">
+            <h3 class="text-base font-semibold text-[#4B465C] mb-4">Statistik Pekerjaan</h3>
+            <div class="relative h-64">
+                <canvas id="pekerjaanChart"></canvas>
+            </div>
+        </div>
+
+        <!-- Chart 6: Status Perkawinan -->
+        <div class="bg-white rounded-xl border border-slate-200/60 p-6 shadow-vuexy-sm">
+            <h3 class="text-base font-semibold text-[#4B465C] mb-4">Status Perkawinan</h3>
+            <div class="relative h-64">
+                <canvas id="statusPerkawinanChart"></canvas>
+            </div>
+        </div>
+    </div>
+
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script>
         document.addEventListener('DOMContentLoaded', function() {
@@ -138,6 +173,92 @@
                     plugins: {
                         legend: { position: 'bottom', labels: { color: '#808390', font: { family: 'Public Sans' } } }
                     }
+                }
+            });
+
+            // Chart 3: Jenis Kelamin
+            const jkData = @json($jenisKelaminStats);
+            const jkCtx = document.getElementById('jenisKelaminChart').getContext('2d');
+            new Chart(jkCtx, {
+                type: 'pie',
+                data: {
+                    labels: Object.keys(jkData),
+                    datasets: [{
+                        data: Object.values(jkData),
+                        backgroundColor: ['#00CFDD', '#EA5455', '#FF9F43', '#7367F0'],
+                        borderWidth: 0,
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { position: 'bottom', labels: { color: '#808390', font: { family: 'Public Sans', size: 10 } } } }
+                }
+            });
+
+            // Chart 4: Pendidikan
+            const pendidikanData = @json($pendidikanStats);
+            const pendidikanCtx = document.getElementById('pendidikanChart').getContext('2d');
+            new Chart(pendidikanCtx, {
+                type: 'doughnut',
+                data: {
+                    labels: Object.keys(pendidikanData),
+                    datasets: [{
+                        data: Object.values(pendidikanData),
+                        backgroundColor: ['#7367F0', '#28C76F', '#FF9F43', '#EA5455', '#00CFDD', '#808390', '#a8a29e'],
+                        borderWidth: 0,
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    cutout: '65%'
+                }
+            });
+
+            // Chart 5: Pekerjaan
+            const pekerjaanData = @json($pekerjaanStats);
+            const pekerjaanCtx = document.getElementById('pekerjaanChart').getContext('2d');
+            new Chart(pekerjaanCtx, {
+                type: 'bar',
+                data: {
+                    labels: Object.keys(pekerjaanData),
+                    datasets: [{
+                        label: 'Jumlah',
+                        data: Object.values(pekerjaanData),
+                        backgroundColor: '#FF9F43',
+                        borderRadius: 4,
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: { beginAtZero: true, grid: { color: '#F1F0FE' }, ticks: { color: '#808390', stepSize: 1 } },
+                        x: { grid: { display: false }, ticks: { display: false } }
+                    },
+                    plugins: { legend: { display: false } }
+                }
+            });
+
+            // Chart 6: Status Perkawinan
+            const statusKawinData = @json($statusPerkawinanStats);
+            const statusKawinCtx = document.getElementById('statusPerkawinanChart').getContext('2d');
+            new Chart(statusKawinCtx, {
+                type: 'pie',
+                data: {
+                    labels: Object.keys(statusKawinData),
+                    datasets: [{
+                        data: Object.values(statusKawinData),
+                        backgroundColor: ['#28C76F', '#7367F0', '#EA5455', '#FF9F43'],
+                        borderWidth: 0,
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { position: 'bottom', labels: { color: '#808390', font: { family: 'Public Sans', size: 10 } } } }
                 }
             });
         });
