@@ -72,10 +72,6 @@
                         class="px-3.5 py-2 rounded-lg hover:bg-[#7367F0]/10 hover:text-[#7367F0] transition-all {{ request()->routeIs('public.agenda') ? 'bg-[#7367F0]/10 text-[#7367F0]' : '' }}">
                         Agenda & Kegiatan
                     </a>
-                    <a href="{{ route('public.transparansi') }}"
-                        class="px-3.5 py-2 rounded-lg hover:bg-[#7367F0]/10 hover:text-[#7367F0] transition-all {{ request()->routeIs('public.transparansi') ? 'bg-[#7367F0]/10 text-[#7367F0]' : '' }}">
-                        Transparansi Kas
-                    </a>
                     <a href="{{ route('public.bank-sampah') }}"
                         class="px-3.5 py-2 rounded-lg hover:bg-[#7367F0]/10 hover:text-[#7367F0] transition-all {{ request()->routeIs('public.bank-sampah') ? 'bg-[#7367F0]/10 text-[#7367F0]' : '' }}">
                         Bank Sampah
@@ -138,8 +134,6 @@
                 <a href="{{ route('public.agenda') }}" @click="mobileOpen = false"
                     class="block px-4 py-2.5 rounded-xl hover:bg-[#7367F0]/10 hover:text-[#7367F0]">Agenda &
                     Kegiatan</a>
-                <a href="{{ route('public.transparansi') }}" @click="mobileOpen = false"
-                    class="block px-4 py-2.5 rounded-xl hover:bg-[#7367F0]/10 hover:text-[#7367F0]">Transparansi Kas</a>
                 <a href="{{ route('public.bank-sampah') }}" @click="mobileOpen = false"
                     class="block px-4 py-2.5 rounded-xl hover:bg-[#7367F0]/10 hover:text-[#7367F0] {{ request()->routeIs('public.bank-sampah') ? 'bg-[#7367F0]/10 text-[#7367F0]' : '' }}">Bank
                     Sampah RT</a>
@@ -203,8 +197,6 @@
                                 class="hover:text-[#7367F0] transition-colors">Pengumuman Terbaru</a></li>
                         <li><a href="{{ route('public.agenda') }}" class="hover:text-[#7367F0] transition-colors">Agenda
                                 Kegiatan RT</a></li>
-                        <li><a href="{{ route('public.transparansi') }}"
-                                class="hover:text-[#7367F0] transition-colors">Laporan Transparansi Kas</a></li>
                         <li><a href="{{ route('public.bank-sampah') }}"
                                 class="hover:text-[#7367F0] transition-colors">Laporan Bank Sampah RT</a></li>
                         <li><a href="{{ route('public.umkm') }}" class="hover:text-[#7367F0] transition-colors">Katalog

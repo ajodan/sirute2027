@@ -51,7 +51,7 @@
 
                     <p class="text-sm sm:text-base text-slate-500 max-w-2xl leading-relaxed">
                         Selamat datang di portal informasi publik **SiRuTe** {{ $rwName }}. Kami menghadirkan keterbukaan
-                        informasi statistik kependudukan, pengumuman publik, transparansi kas, agenda kegiatan, serta direktori UMKM warga
+                        informasi statistik kependudukan, pengumuman publik, bank sampah, agenda kegiatan, serta direktori UMKM warga
                         yang tersusun per RW dan terbagi per rukun tetangga (RT).
                     </p>
 
@@ -66,10 +66,10 @@
                             <i class="fa-solid fa-newspaper text-[#7367F0]"></i>
                             <span>Pengumuman</span>
                         </a>
-                        <a href="{{ route('public.transparansi') }}"
+                        <a href="{{ route('public.bank-sampah') }}"
                             class="bg-white hover:bg-slate-50 text-[#4B465C] font-semibold py-3 px-6 rounded-xl border border-slate-200 shadow-vuexy-sm transition-all text-xs flex items-center gap-2">
-                            <i class="fa-solid fa-chart-line text-[#28C76F]"></i>
-                            <span>Transparansi Kas</span>
+                            <i class="fa-solid fa-recycle text-[#28C76F]"></i>
+                            <span>Bank Sampah RT</span>
                         </a>
                     </div>
                 </div>
@@ -175,7 +175,7 @@
             <p class="text-xs text-slate-400 mt-1">Akses cepat seluruh informasi publik dan layanan lingkungan {{ $rwName }}</p>
         </div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-4">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
             <!-- Menu 1: Statistik -->
             <a href="{{ route('public.statistik') }}"
                 class="bg-white rounded-xl p-5 border border-slate-200/80 shadow-vuexy-sm hover:shadow-vuexy hover:-translate-y-1 transition-all group">
@@ -209,18 +209,7 @@
                 <p class="text-[11px] text-slate-400 mt-1 leading-relaxed">Jadwal gotong royong, posyandu, & ronda malam.</p>
             </a>
 
-            <!-- Menu 4: Transparansi Kas -->
-            <a href="{{ route('public.transparansi') }}"
-                class="bg-white rounded-xl p-5 border border-slate-200/80 shadow-vuexy-sm hover:shadow-vuexy hover:-translate-y-1 transition-all group">
-                <div
-                    class="w-11 h-11 rounded-xl bg-[#00CFDD]/10 text-[#00CFDD] flex items-center justify-center text-lg mb-3.5 group-hover:bg-[#00CFDD] group-hover:text-white transition-colors">
-                    <i class="fa-solid fa-scale-balanced"></i>
-                </div>
-                <h3 class="text-sm font-bold text-[#4B465C] group-hover:text-[#00CFDD] transition-colors">Transparansi Kas</h3>
-                <p class="text-[11px] text-slate-400 mt-1 leading-relaxed">Laporan penerimaan iuran & pengeluaran kas terbuka.</p>
-            </a>
-
-            <!-- Menu 5: Bank Sampah -->
+            <!-- Menu 4: Bank Sampah -->
             <a href="{{ route('public.bank-sampah') }}"
                 class="bg-white rounded-xl p-5 border border-slate-200/80 shadow-vuexy-sm hover:shadow-vuexy hover:-translate-y-1 transition-all group">
                 <div
@@ -231,7 +220,7 @@
                 <p class="text-[11px] text-slate-400 mt-1 leading-relaxed">Laporan kegiatan pilah sampah & tabungan per RT.</p>
             </a>
 
-            <!-- Menu 6: UMKM Warga -->
+            <!-- Menu 5: UMKM Warga -->
             <a href="{{ route('public.umkm') }}"
                 class="bg-white rounded-xl p-5 border border-slate-200/80 shadow-vuexy-sm hover:shadow-vuexy hover:-translate-y-1 transition-all group">
                 <div
@@ -774,8 +763,6 @@
                             <h3 class="text-base font-bold text-[#4B465C]">Grafik Arus Kas RT (6 Bulan)</h3>
                             <p class="text-xs text-slate-400">Penerimaan & pengeluaran publik</p>
                         </div>
-                        <a href="{{ route('public.transparansi') }}"
-                            class="text-xs font-semibold text-[#28C76F] hover:underline">Laporan Detail →</a>
                     </div>
 
                     <div class="relative h-56 mb-4">
