@@ -11,9 +11,12 @@ use App\Models\Pengeluaran;
 use App\Models\Umkm;
 use App\Models\RtProfile;
 use App\Models\Aset;
+use App\Models\Berita;
+use App\Models\Banner;
 use App\Services\StatistikRwService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Schema;
 
 class PublicController extends Controller
 {
@@ -83,6 +86,16 @@ class PublicController extends Controller
         // Data Profil Struktur Pengurus RW & Rincian per RT
         $pengurusData = $this->statistikService->getPengurusProfileData();
 
+        // Berita Terbaru untuk Homepage
+        $beritaList = Schema::hasTable('beritas')
+            ? Berita::with('user')->published()->latest('tanggal_publish')->latest('id')->limit(3)->get()
+            : collect();
+
+        // Banner Aktif untuk Hero Homepage
+        $banners = Schema::hasTable('banners')
+            ? Banner::active()->get()
+            : collect();
+
         return view('welcome', array_merge($rwStats, compact(
             'totalWarga',
             'totalKk',
@@ -95,7 +108,9 @@ class PublicController extends Controller
             'kasTrend',
             'recentPemasukan',
             'recentPengeluaran',
-            'pengurusData'
+            'pengurusData',
+            'beritaList',
+            'banners'
         )));
     }
 
@@ -186,6 +201,73 @@ class PublicController extends Controller
         $data = $this->statistikService->getBankSampahData($selectedRt);
 
         return view('public.bank-sampah', $data);
+    }
+
+    /**
+     * Halaman Publik Daftar Berita & Kabar Warga RW & RT.
+     */
+    public function berita(Request $request)
+    {
+        $activeRts = $this->statistikService->getActiveRts();
+        $rwName = $this->statistikService->getRwName();
+        $selectedRt = $request->input('rt');
+
+        $kategoris = ['Umum', 'Kegiatan', 'Lingkungan', 'Keamanan', 'Sosial', 'Kesehatan', 'Ekonomi'];
+
+        if (!Schema::hasTable('beritas')) {
+            $beritaList = new \Illuminate\Pagination\LengthAwarePaginator([], 0, 9);
+            return view('public.berita', compact('beritaList', 'activeRts', 'selectedRt', 'rwName', 'kategoris'));
+        }
+
+        $query = Berita::with('user')->published();
+
+        if ($request->filled('search')) {
+            $search = $request->search;
+            $query->where(function ($q) use ($search) {
+                $q->where('judul', 'like', "%{$search}%")
+                    ->orWhere('ringkasan', 'like', "%{$search}%")
+                    ->orWhere('konten', 'like', "%{$search}%");
+            });
+        }
+
+        if ($request->filled('kategori')) {
+            $query->where('kategori', $request->kategori);
+        }
+
+        if ($selectedRt && in_array($selectedRt, $activeRts)) {
+            $query->where(function ($q) use ($selectedRt) {
+                $q->where('rt_target', $selectedRt)
+                    ->orWhere('rt_target', 'Semua RT')
+                    ->orWhereNull('rt_target');
+            });
+        }
+
+        $beritaList = $query->latest('tanggal_publish')->latest('id')->paginate(9)->withQueryString();
+
+        return view('public.berita', compact('beritaList', 'activeRts', 'selectedRt', 'rwName', 'kategoris'));
+    }
+
+    /**
+     * Halaman Publik Detail Berita.
+     */
+    public function beritaShow(string $slug)
+    {
+        if (!Schema::hasTable('beritas')) {
+            abort(404);
+        }
+
+        $berita = Berita::with('user')->published()->where('slug', $slug)->firstOrFail();
+        $berita->increment('views');
+
+        $rwName = $this->statistikService->getRwName();
+        $beritaTerkait = Berita::published()
+            ->where('id', '!=', $berita->id)
+            ->latest('tanggal_publish')
+            ->latest('id')
+            ->limit(4)
+            ->get();
+
+        return view('public.berita-show', compact('berita', 'beritaTerkait', 'rwName'));
     }
 
     public function umkm(Request $request)

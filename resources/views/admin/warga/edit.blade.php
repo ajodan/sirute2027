@@ -59,14 +59,17 @@
                 <div>
                     <label class="block text-sm font-medium text-gray-700 mb-1">Nomor KK (Kartu Keluarga) <span
                             class="text-red-500">*</span></label>
-                    <input type="text" name="no_kk" value="{{ old('no_kk', $warga->wargaDetail->no_kk ?? '') }}"
+                    <input type="text" name="no_kk" value="{{ old('no_kk', $warga->wargaDetail->no_kk ?? '') }}" <input
+                        type="text" id="no_kk" name="no_kk" value="{{ old('no_kk', $warga->wargaDetail->no_kk ?? '') }}"
                         required maxlength="30"
                         class="w-full rounded-lg border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500">
                 </div>
                 <div>
                     <label class="block text-sm font-medium text-gray-700 mb-1">Email <span
-                            class="text-xs text-gray-400 font-normal">(Opsional — Otomatis: nik@blokc.web.id)</span></label>
-                    <input type="email" name="email" value="{{ old('email', $warga->email) }}" placeholder="nik@blokc.web.id"
+                            class="text-xs text-gray-400 font-normal">(Opsional — Otomatis:
+                            nik@blokc.web.id)</span></label>
+                    <input type="email" name="email" value="{{ old('email', $warga->email) }}"
+                        placeholder="nik@blokc.web.id"
                         class="w-full rounded-lg border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500">
                 </div>
                 <div>
@@ -208,10 +211,10 @@
                     @else
                         <select name="rt" required
                             class="w-full rounded-lg border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 font-semibold">
-                            <option value="RT 01" {{ $currentRt == 'RT 01' ? 'selected' : '' }}>RT 01 / RW 13</option>
-                            <option value="RT 02" {{ $currentRt == 'RT 02' ? 'selected' : '' }}>RT 02 / RW 13</option>
-                            <option value="RT 03" {{ $currentRt == 'RT 03' ? 'selected' : '' }}>RT 03 / RW 13</option>
-                            <option value="RT 04" {{ $currentRt == 'RT 04' ? 'selected' : '' }}>RT 04 / RW 13</option>
+                            <option value="RT 01" {{ $currentRt == 'RT 01' ? 'selected' : '' }}>RT 01</option>
+                            <option value="RT 02" {{ $currentRt == 'RT 02' ? 'selected' : '' }}>RT 02</option>
+                            <option value="RT 03" {{ $currentRt == 'RT 03' ? 'selected' : '' }}>RT 03</option>
+                            <option value="RT 04" {{ $currentRt == 'RT 04' ? 'selected' : '' }}>RT 04</option>
                         </select>
                     @endif
                 </div>

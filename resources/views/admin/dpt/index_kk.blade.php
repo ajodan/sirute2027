@@ -202,7 +202,7 @@
                                   ?? $members->first();
                 $kkData = $members->first()?->kartuKeluarga;
                 $namaKepala = $kkData?->kepalaKeluargaUser?->fullname ?? $kepalaKeluarga?->nama ?? 'Kepala Keluarga';
-                $rtWarga = $members->first()?->rt ?? $kepalaKeluarga?->user?->rt ?? 'RT 01';
+                $rtWarga = $kkData?->rt ?? $members->first()?->rt ?? $kepalaKeluarga?->user?->rt ?? 'RT 01';
                 $alamatWarga = $kkData?->alamat ?? $kepalaKeluarga?->user?->alamat ?? '-';
 
                 $jmlLaki = $members->where('jenis_kelamin', 'Laki-laki')->count();
@@ -276,7 +276,7 @@
                             @foreach($members as $mIndex => $warga)
                                 @php
                                     $usia = $warga->tanggal_lahir
-                                        ? \Carbon\Carbon::parse($warga->tanggal_lahir)->diffInYears($tanggalHariH)
+                                        ? (int) \Carbon\Carbon::parse($warga->tanggal_lahir)->diffInYears($tanggalHariH)
                                         : '-';
                                     $hubNama = $warga->hubunganKeluarga?->nama ?? '-';
                                     $isKepala = strtolower($hubNama) === 'kepala keluarga';

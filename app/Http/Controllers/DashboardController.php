@@ -35,8 +35,14 @@ class DashboardController extends Controller
         
         if ($userRt && $userRt !== 'Semua RT') {
             $query->where(function($q) use ($userRt) {
-                $q->where('warga_details.rt', $userRt)
-                  ->orWhereHas('user', fn($u) => $u->where('users.rt', $userRt));
+                $q->whereHas('kartuKeluarga', fn($k) => $k->where('kartu_keluargas.rt', $userRt))
+                  ->orWhere(function($fallback) use ($userRt) {
+                      $fallback->whereDoesntHave('kartuKeluarga')
+                          ->where(function($inner) use ($userRt) {
+                              $inner->where('warga_details.rt', $userRt)
+                                    ->orWhereHas('user', fn($u) => $u->where('users.rt', $userRt));
+                          });
+                  });
             });
         }
 
@@ -107,10 +113,11 @@ class DashboardController extends Controller
         $aspirasiBaru = Aspirasi::where('status', 'menunggu')->count();
         $tunggakan = Tagihan::whereIn('status', ['belum_dibayar', 'menunggak'])->count();
 
-        // Chart 1: Distribusi RT Warga (RT 01, RT 02, RT 03, RT 04)
-        $roleDistribution = \App\Models\WargaDetail::selectRaw('rt, count(id) as count')
-            ->groupBy('rt')
-            ->pluck('count', 'rt')->toArray();
+        // Chart 1: Distribusi RT Warga (diambil dari relasi warga_details -> kartu_keluargas)
+        $roleDistribution = \App\Models\WargaDetail::leftJoin('kartu_keluargas', 'warga_details.kartu_keluarga_id', '=', 'kartu_keluargas.id')
+            ->selectRaw("COALESCE(NULLIF(kartu_keluargas.rt, ''), warga_details.rt) as rt_name, count(warga_details.id) as count")
+            ->groupBy('rt_name')
+            ->pluck('count', 'rt_name')->toArray();
 
         if (empty($roleDistribution)) {
             $roleDistribution = ['RT 01' => 0, 'RT 02' => 0, 'RT 03' => 0, 'RT 04' => 0];

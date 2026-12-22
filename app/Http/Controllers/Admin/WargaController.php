@@ -142,7 +142,7 @@ class WargaController extends Controller
             }
         }
 
-        $warga = $query->paginate(20);
+        $warga = $query->paginate(10);
         $statusPenduduks = StatusPenduduk::all();
         return view('admin.warga.index', compact('warga', 'search', 'statusWarga', 'statusIuran', 'rtFilter', 'userRt', 'userNoKk', 'roleId', 'statusPenduduks', 'statusPendudukFilter'));
     }
@@ -326,6 +326,11 @@ class WargaController extends Controller
 
     public function update(Request $request, \App\Models\User $warga)
     {
+        $rtMap = ['1' => 'RT 01', '2' => 'RT 02', '3' => 'RT 03', '4' => 'RT 04'];
+        if ($request->filled('rt') && isset($rtMap[$request->rt])) {
+            $request->merge(['rt' => $rtMap[$request->rt]]);
+        }
+
         $authUser = auth()->user();
         $userRt = $authUser->rt ?? $authUser->wargaDetail->rt ?? null;
         $roleId = $authUser->role_id;

@@ -26,145 +26,261 @@
 
 <x-public-layout>
 
-    <!-- HERO SECTION -->
-    <section class="py-12 lg:py-20 px-4 sm:px-8 max-w-7xl mx-auto">
-        <div
-            class="bg-gradient-to-br from-[#7367F0]/10 via-white to-[#28C76F]/5 rounded-3xl border border-slate-200/80 p-8 sm:p-14 shadow-vuexy relative overflow-hidden">
-            <!-- Background Decorative Accents -->
-            <div class="absolute -top-24 -right-24 w-96 h-96 rounded-full bg-[#7367F0]/15 blur-3xl pointer-events-none">
-            </div>
-            <div
-                class="absolute -bottom-24 -left-24 w-96 h-96 rounded-full bg-[#28C76F]/15 blur-3xl pointer-events-none">
-            </div>
+    <!-- HERO BANNER SECTION (SESUAI FRAME FRONTEND) -->
+    <section class="pt-6 pb-2 px-4 sm:px-8 max-w-7xl mx-auto" x-data="{
+        activeSlide: 0,
+        total: {{ isset($banners) ? $banners->count() : 0 }},
+        init() {
+            if (this.total > 1) {
+                setInterval(() => {
+                    this.activeSlide = (this.activeSlide + 1) % this.total;
+                }, 5000);
+            }
+        }
+    }">
+        @if(isset($banners) && $banners->isNotEmpty())
+            <div class="relative w-full h-[240px] sm:h-[360px] lg:h-[440px] rounded-3xl overflow-hidden border border-slate-200/80 bg-slate-900 shadow-vuexy">
+                @foreach($banners as $idx => $banner)
+                    <div x-show="activeSlide === {{ $idx }}"
+                         x-transition:enter="transition ease-out duration-500"
+                         x-transition:enter-start="opacity-0"
+                         x-transition:enter-end="opacity-100"
+                         x-transition:leave="transition ease-in duration-300"
+                         x-transition:leave-start="opacity-100"
+                         x-transition:leave-end="opacity-0"
+                         class="absolute inset-0 w-full h-full">
+                        @if($banner->link)
+                            <a href="{{ $banner->link }}" class="block w-full h-full">
+                                <img src="{{ asset('storage/' . $banner->gambar) }}"
+                                     alt="{{ $banner->judul ?? 'Banner ' . $rwName }}"
+                                     class="w-full h-full object-cover">
+                            </a>
+                        @else
+                            <img src="{{ asset('storage/' . $banner->gambar) }}"
+                                 alt="{{ $banner->judul ?? 'Banner ' . $rwName }}"
+                                 class="w-full h-full object-cover">
+                        @endif
 
-            <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center relative z-10">
-                <div class="lg:col-span-7 space-y-6 text-center lg:text-left">
-                    <span
-                        class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#7367F0]/10 text-[#7367F0] text-xs font-bold uppercase tracking-wider">
-                        <i class="fa-solid fa-city text-xs"></i>
-                        Portal Resmi {{ $rwName }} & Seluruh RT
-                    </span>
-
-                    <h1 class="text-3xl sm:text-5xl font-extrabold text-[#4B465C] leading-tight tracking-tight">
-                        Transparansi & Layanan Warga <span class="text-[#7367F0]">{{ $rwName }}</span>
-                    </h1>
-
-                    <p class="text-sm sm:text-base text-slate-500 max-w-2xl leading-relaxed">
-                        Selamat datang di portal informasi publik **SiRuTe** {{ $rwName }}. Kami menghadirkan keterbukaan
-                        informasi statistik kependudukan, pengumuman publik, bank sampah, agenda kegiatan, serta direktori UMKM warga
-                        yang tersusun per RW dan terbagi per rukun tetangga (RT).
-                    </p>
-
-                    <div class="pt-2 flex flex-wrap items-center justify-center lg:justify-start gap-3">
-                        <a href="{{ route('public.statistik') }}"
-                            class="bg-[#7367F0] hover:bg-[#675DD8] text-white font-semibold py-3 px-6 rounded-xl shadow-md shadow-[#7367F0]/30 transition-all text-xs flex items-center gap-2">
-                            <i class="fa-solid fa-chart-pie"></i>
-                            <span>Data Statistik RW & RT</span>
-                        </a>
-                        <a href="{{ route('public.pengumuman') }}"
-                            class="bg-white hover:bg-slate-50 text-[#4B465C] font-semibold py-3 px-6 rounded-xl border border-slate-200 shadow-vuexy-sm transition-all text-xs flex items-center gap-2">
-                            <i class="fa-solid fa-newspaper text-[#7367F0]"></i>
-                            <span>Pengumuman</span>
-                        </a>
-                        <a href="{{ route('public.bank-sampah') }}"
-                            class="bg-white hover:bg-slate-50 text-[#4B465C] font-semibold py-3 px-6 rounded-xl border border-slate-200 shadow-vuexy-sm transition-all text-xs flex items-center gap-2">
-                            <i class="fa-solid fa-recycle text-[#28C76F]"></i>
-                            <span>Bank Sampah RT</span>
-                        </a>
+                        @if($banner->judul || $banner->deskripsi)
+                            <div class="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/75 via-black/40 to-transparent py-6 px-6 sm:px-10 text-white pointer-events-none">
+                                @if($banner->judul)
+                                    <h2 class="text-lg sm:text-2xl lg:text-3xl font-extrabold leading-snug">{{ $banner->judul }}</h2>
+                                @endif
+                                @if($banner->deskripsi)
+                                    <p class="text-xs sm:text-sm text-white/90 mt-1 max-w-2xl line-clamp-2">{{ $banner->deskripsi }}</p>
+                                @endif
+                            </div>
+                        @endif
                     </div>
+                @endforeach
+
+                @if($banners->count() > 1)
+                    <!-- Tombol Navigasi Prev / Next -->
+                    <button type="button"
+                            @click="activeSlide = (activeSlide - 1 + total) % total"
+                            class="absolute left-4 sm:left-6 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-white/85 hover:bg-white text-[#4B465C] shadow-lg flex items-center justify-center text-sm transition-all z-10">
+                        <i class="fa-solid fa-chevron-left"></i>
+                    </button>
+                    <button type="button"
+                            @click="activeSlide = (activeSlide + 1) % total"
+                            class="absolute right-4 sm:right-6 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-white/85 hover:bg-white text-[#4B465C] shadow-lg flex items-center justify-center text-sm transition-all z-10">
+                        <i class="fa-solid fa-chevron-right"></i>
+                    </button>
+
+                    <!-- Indikator Dots -->
+                    <div class="absolute bottom-4 left-1/2 -translate-x-1/2 flex items-center gap-2 z-10">
+                        @foreach($banners as $idx => $banner)
+                            <button type="button" @click="activeSlide = {{ $idx }}"
+                                    :class="activeSlide === {{ $idx }} ? 'w-7 bg-white' : 'w-2.5 bg-white/50 hover:bg-white/80'"
+                                    class="h-2.5 rounded-full transition-all"></button>
+                        @endforeach
+                    </div>
+                @endif
+            </div>
+        @else
+            <!-- Default Banner Fallback sesuai frame frontend jika belum ada banner yang diupload -->
+            <div class="relative w-full h-[240px] sm:h-[340px] lg:h-[400px] rounded-3xl overflow-hidden border border-slate-200/80 bg-gradient-to-r from-[#7367F0] via-[#8F85F3] to-[#28C76F] flex flex-col items-center justify-center text-center px-6 text-white shadow-vuexy">
+                <div class="w-16 h-16 rounded-2xl bg-white/20 backdrop-blur-sm flex items-center justify-center text-3xl mb-4 shadow-inner">
+                    <i class="fa-solid fa-city"></i>
+                </div>
+                <span class="px-3.5 py-1 rounded-full bg-white/20 text-[11px] font-bold uppercase tracking-wider mb-2">
+                    Portal Resmi Warga
+                </span>
+                <h2 class="text-2xl sm:text-4xl font-extrabold leading-snug">{{ $rwName }} Taman Alamanda</h2>
+                <p class="text-xs sm:text-sm text-white/90 mt-2 max-w-xl leading-relaxed">
+                    Bersatu membangun lingkungan yang aman, bersih, transparan, dan harmonis.
+                </p>
+            </div>
+        @endif
+    </section>
+
+    <!-- REKAP STATISTIK KEPENDUDUKAN SECTION -->
+    <section class="pt-8 pb-4 px-4 sm:px-8 max-w-7xl mx-auto" x-data="{
+        activeRt: 'RW',
+        stats: @js($frontendStatsData),
+        get cur() { return this.stats[this.activeRt] || this.stats['RW']; }
+    }">
+        <div class="bg-white rounded-3xl border border-slate-200/80 p-6 sm:p-8 shadow-vuexy space-y-6">
+            <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 pb-4 border-b border-slate-100">
+                <div>
+                    <div class="flex items-center gap-2">
+                        <span class="w-2.5 h-2.5 rounded-full bg-[#28C76F] animate-pulse"></span>
+                        <span class="text-[11px] font-bold text-[#7367F0] uppercase tracking-wider">Rekap Data Real-Time</span>
+                    </div>
+                    <h2 class="text-xl sm:text-2xl font-extrabold text-[#4B465C] mt-1">
+                        Rekap Statistik Kependudukan <span class="text-[#7367F0]" x-text="cur.name"></span>
+                    </h2>
                 </div>
 
-                <!-- Live Quick Stats Card (Bisa dibagi per RW dan per RT secara interaktif) -->
-                <div class="lg:col-span-5" x-data="{
-                    activeRt: 'RW',
-                    stats: @js($frontendStatsData),
-                    get cur() { return this.stats[this.activeRt] || this.stats['RW']; }
-                }">
-                    <div class="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-vuexy space-y-4">
-                        <div class="flex items-center justify-between pb-3 border-b border-slate-100">
-                            <div>
-                                <h3 class="text-xs font-bold text-[#4B465C] uppercase tracking-wider">Statistik Kependudukan</h3>
-                                <p class="text-[11px] text-[#7367F0] font-semibold" x-text="'Wilayah: ' + cur.name"></p>
-                            </div>
-                            <span class="w-2 h-2 rounded-full bg-[#28C76F] animate-pulse"></span>
-                        </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <button type="button" @click="activeRt = 'RW'"
+                        :class="activeRt === 'RW' ? 'bg-[#7367F0] text-white shadow-sm font-bold' : 'bg-slate-100 text-slate-600 hover:bg-slate-200 font-semibold'"
+                        class="px-3.5 py-2 rounded-xl text-xs transition-all shrink-0">
+                        Seluruh {{ $rwName }}
+                    </button>
+                    @foreach ($activeRts as $rt)
+                        <button type="button" @click="activeRt = '{{ $rt }}'"
+                            :class="activeRt === '{{ $rt }}' ? 'bg-[#7367F0] text-white shadow-sm font-bold' : 'bg-slate-100 text-slate-600 hover:bg-slate-200 font-semibold'"
+                            class="px-3.5 py-2 rounded-xl text-xs transition-all shrink-0">
+                            {{ $rt }}
+                        </button>
+                    @endforeach
 
-                        <!-- Pill Switcher RW / RT -->
-                        <div class="flex items-center gap-1.5 overflow-x-auto pb-1">
-                            <button type="button" @click="activeRt = 'RW'"
-                                :class="activeRt === 'RW' ? 'bg-[#7367F0] text-white shadow-sm font-bold' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'"
-                                class="px-3 py-1 rounded-lg text-[10px] transition-all shrink-0">
-                                Seluruh {{ $rwName }}
-                            </button>
-                            @foreach ($activeRts as $rt)
-                                <button type="button" @click="activeRt = '{{ $rt }}'"
-                                    :class="activeRt === '{{ $rt }}' ? 'bg-[#7367F0] text-white shadow-sm font-bold' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'"
-                                    class="px-3 py-1 rounded-lg text-[10px] transition-all shrink-0">
-                                    {{ $rt }}
-                                </button>
-                            @endforeach
-                        </div>
-
-                        <div class="grid grid-cols-2 gap-3">
-                            <!-- Stat 1: Total Warga -->
-                            <div class="bg-[#F8F7FA] rounded-xl p-3.5 border border-slate-100">
-                                <div
-                                    class="w-8 h-8 rounded-lg bg-[#7367F0]/10 text-[#7367F0] flex items-center justify-center text-xs mb-1.5">
-                                    <i class="fa-solid fa-users"></i>
-                                </div>
-                                <span class="text-[10px] text-slate-400 font-semibold uppercase">Total Penduduk</span>
-                                <h4 class="text-xl font-bold text-[#4B465C] mt-0.5 tabular-nums"
-                                    x-text="cur.warga.toLocaleString('id-ID')"></h4>
-                            </div>
-
-                            <!-- Stat 2: Total KK -->
-                            <div class="bg-[#F8F7FA] rounded-xl p-3.5 border border-slate-100">
-                                <div
-                                    class="w-8 h-8 rounded-lg bg-[#28C76F]/10 text-[#28C76F] flex items-center justify-center text-xs mb-1.5">
-                                    <i class="fa-solid fa-address-card"></i>
-                                </div>
-                                <span class="text-[10px] text-slate-400 font-semibold uppercase">Kepala Keluarga</span>
-                                <h4 class="text-xl font-bold text-[#4B465C] mt-0.5 tabular-nums"
-                                    x-text="cur.kk.toLocaleString('id-ID') + ' KK'"></h4>
-                            </div>
-
-                            <!-- Stat 3: Laki-laki -->
-                            <div class="bg-[#F8F7FA] rounded-xl p-3.5 border border-slate-100">
-                                <div
-                                    class="w-8 h-8 rounded-lg bg-[#00CFDD]/10 text-[#00CFDD] flex items-center justify-center text-xs mb-1.5">
-                                    <i class="fa-solid fa-mars"></i>
-                                </div>
-                                <span class="text-[10px] text-slate-400 font-semibold uppercase">Laki-laki</span>
-                                <h4 class="text-lg font-bold text-[#00CFDD] mt-0.5 tabular-nums"
-                                    x-text="cur.laki.toLocaleString('id-ID')"></h4>
-                            </div>
-
-                            <!-- Stat 4: Perempuan -->
-                            <div class="bg-[#F8F7FA] rounded-xl p-3.5 border border-slate-100">
-                                <div
-                                    class="w-8 h-8 rounded-lg bg-[#EA5455]/10 text-[#EA5455] flex items-center justify-center text-xs mb-1.5">
-                                    <i class="fa-solid fa-venus"></i>
-                                </div>
-                                <span class="text-[10px] text-slate-400 font-semibold uppercase">Perempuan</span>
-                                <h4 class="text-lg font-bold text-[#EA5455] mt-0.5 tabular-nums"
-                                    x-text="cur.perempuan.toLocaleString('id-ID')"></h4>
-                            </div>
-                        </div>
-
-                        <div class="pt-2 flex items-center justify-between border-t border-slate-100 text-xs">
-                            <a href="{{ route('public.statistik') }}"
-                                class="font-semibold text-[#7367F0] hover:text-[#675DD8] flex items-center gap-1">
-                                <span>Eksplorasi Statistik Lengkap</span>
-                                <i class="fa-solid fa-arrow-right text-[10px]"></i>
-                            </a>
-                            <a href="{{ route('login') }}"
-                                class="text-slate-400 hover:text-slate-600">
-                                Portal Warga
-                            </a>
-                        </div>
-                    </div>
+                    <a href="{{ route('public.statistik') }}"
+                        class="ml-auto lg:ml-2 px-4 py-2 rounded-xl bg-[#7367F0]/10 hover:bg-[#7367F0] text-[#7367F0] hover:text-white text-xs font-bold transition-all flex items-center gap-1.5">
+                        <span>Detail Statistik</span>
+                        <i class="fa-solid fa-arrow-right text-[10px]"></i>
+                    </a>
                 </div>
             </div>
+
+            <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
+                <!-- Total Penduduk -->
+                <div class="bg-[#F8F7FA] rounded-2xl p-4 border border-slate-100">
+                    <div class="w-9 h-9 rounded-xl bg-[#7367F0]/10 text-[#7367F0] flex items-center justify-center text-sm mb-2">
+                        <i class="fa-solid fa-users"></i>
+                    </div>
+                    <span class="text-[10px] text-slate-400 font-bold uppercase tracking-wider">Total Penduduk</span>
+                    <h3 class="text-2xl font-extrabold text-[#4B465C] mt-0.5 tabular-nums"
+                        x-text="cur.warga.toLocaleString('id-ID')"></h3>
+                </div>
+
+                <!-- Kepala Keluarga -->
+                <div class="bg-[#F8F7FA] rounded-2xl p-4 border border-slate-100">
+                    <div class="w-9 h-9 rounded-xl bg-[#28C76F]/10 text-[#28C76F] flex items-center justify-center text-sm mb-2">
+                        <i class="fa-solid fa-address-card"></i>
+                    </div>
+                    <span class="text-[10px] text-slate-400 font-bold uppercase tracking-wider">Kepala Keluarga</span>
+                    <h3 class="text-2xl font-extrabold text-[#4B465C] mt-0.5 tabular-nums"
+                        x-text="cur.kk.toLocaleString('id-ID') + ' KK'"></h3>
+                </div>
+
+                <!-- Laki-laki -->
+                <div class="bg-[#F8F7FA] rounded-2xl p-4 border border-slate-100">
+                    <div class="w-9 h-9 rounded-xl bg-[#00CFDD]/10 text-[#00CFDD] flex items-center justify-center text-sm mb-2">
+                        <i class="fa-solid fa-mars"></i>
+                    </div>
+                    <span class="text-[10px] text-slate-400 font-bold uppercase tracking-wider">Laki-laki</span>
+                    <h3 class="text-2xl font-extrabold text-[#00CFDD] mt-0.5 tabular-nums"
+                        x-text="cur.laki.toLocaleString('id-ID')"></h3>
+                </div>
+
+                <!-- Perempuan -->
+                <div class="bg-[#F8F7FA] rounded-2xl p-4 border border-slate-100">
+                    <div class="w-9 h-9 rounded-xl bg-[#EA5455]/10 text-[#EA5455] flex items-center justify-center text-sm mb-2">
+                        <i class="fa-solid fa-venus"></i>
+                    </div>
+                    <span class="text-[10px] text-slate-400 font-bold uppercase tracking-wider">Perempuan</span>
+                    <h3 class="text-2xl font-extrabold text-[#EA5455] mt-0.5 tabular-nums"
+                        x-text="cur.perempuan.toLocaleString('id-ID')"></h3>
+                </div>
+
+                <!-- Balita -->
+                <div class="bg-[#F8F7FA] rounded-2xl p-4 border border-slate-100">
+                    <div class="w-9 h-9 rounded-xl bg-[#FF9F43]/10 text-[#FF9F43] flex items-center justify-center text-sm mb-2">
+                        <i class="fa-solid fa-baby"></i>
+                    </div>
+                    <span class="text-[10px] text-slate-400 font-bold uppercase tracking-wider">Balita</span>
+                    <h3 class="text-2xl font-extrabold text-[#FF9F43] mt-0.5 tabular-nums"
+                        x-text="cur.balita.toLocaleString('id-ID')"></h3>
+                </div>
+
+                <!-- Lansia -->
+                <div class="bg-[#F8F7FA] rounded-2xl p-4 border border-slate-100">
+                    <div class="w-9 h-9 rounded-xl bg-[#7367F0]/10 text-[#7367F0] flex items-center justify-center text-sm mb-2">
+                        <i class="fa-solid fa-person-cane"></i>
+                    </div>
+                    <span class="text-[10px] text-slate-400 font-bold uppercase tracking-wider">Lansia</span>
+                    <h3 class="text-2xl font-extrabold text-[#4B465C] mt-0.5 tabular-nums"
+                        x-text="cur.lansia.toLocaleString('id-ID')"></h3>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- BERITA & KABAR TERKINI SECTION -->
+    <section class="py-10 px-4 sm:px-8 max-w-7xl mx-auto">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+            <div>
+                <h2 class="text-xl font-bold text-[#4B465C]">Berita & Kabar Terkini</h2>
+                <p class="text-xs text-slate-400 mt-1">Liputan kegiatan warga dan informasi terbaru di {{ $rwName }}</p>
+            </div>
+            <a href="{{ route('public.berita') }}"
+                class="text-xs font-semibold text-[#7367F0] hover:text-[#675DD8] flex items-center gap-1">
+                <span>Lihat Semua Berita</span>
+                <i class="fa-solid fa-arrow-right text-[10px]"></i>
+            </a>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+            @forelse($beritaList ?? [] as $berita)
+                <article
+                    class="bg-white rounded-2xl border border-slate-200/80 shadow-vuexy-sm hover:shadow-vuexy transition-all overflow-hidden flex flex-col justify-between group">
+                    <div>
+                        <a href="{{ route('public.berita.show', $berita->slug) }}"
+                           class="block relative h-44 bg-slate-100 overflow-hidden">
+                            @if($berita->gambar)
+                                <img src="{{ asset('storage/' . $berita->gambar) }}" alt="{{ $berita->judul }}"
+                                     class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300">
+                            @else
+                                <div class="w-full h-full bg-gradient-to-br from-[#7367F0]/15 via-[#9E95F5]/10 to-[#00CFDD]/15 flex items-center justify-center text-[#7367F0]">
+                                    <i class="fa-regular fa-newspaper text-3xl opacity-60"></i>
+                                </div>
+                            @endif
+                            <span class="absolute top-3 left-3 px-2.5 py-0.5 rounded-lg bg-white/95 text-[10px] font-bold text-[#7367F0] shadow-sm">
+                                {{ $berita->kategori }}
+                            </span>
+                        </a>
+                        <div class="p-5">
+                            <span class="text-[11px] text-slate-400 block mb-1.5">
+                                <i class="fa-regular fa-calendar-days mr-1 text-[#7367F0]"></i>
+                                {{ $berita->tanggal_publish ? $berita->tanggal_publish->translatedFormat('d M Y') : $berita->created_at->translatedFormat('d M Y') }}
+                            </span>
+                            <a href="{{ route('public.berita.show', $berita->slug) }}">
+                                <h3 class="font-bold text-[#4B465C] text-sm leading-snug mb-2 group-hover:text-[#7367F0] transition-colors line-clamp-2">
+                                    {{ $berita->judul }}
+                                </h3>
+                            </a>
+                            <p class="text-xs text-slate-500 line-clamp-2 leading-relaxed">
+                                {{ $berita->ringkasan ?: \Illuminate\Support\Str::limit(strip_tags($berita->konten), 120) }}
+                            </p>
+                        </div>
+                    </div>
+                    <div class="px-5 pb-4 pt-3 border-t border-slate-100 flex items-center justify-between text-[11px]">
+                        <span class="text-slate-400 font-medium">
+                            <i class="fa-solid fa-location-dot mr-1 text-[#7367F0]"></i>
+                            {{ empty($berita->rt_target) || $berita->rt_target === 'Semua RT' ? $rwName : $berita->rt_target }}
+                        </span>
+                        <a href="{{ route('public.berita.show', $berita->slug) }}"
+                           class="font-bold text-[#7367F0] hover:underline">Baca →</a>
+                    </div>
+                </article>
+            @empty
+                <div
+                    class="col-span-full bg-white rounded-xl p-8 text-center text-xs text-slate-400 border border-slate-200">
+                    Belum ada berita warga yang diterbitkan.
+                </div>
+            @endforelse
         </div>
     </section>
 
@@ -445,10 +561,15 @@
                         <div class="bg-[#F8F7FA] rounded-2xl p-6 border border-slate-200/60 hover:shadow-vuexy-sm transition-all flex flex-col justify-between group">
                             <div>
                                 <div class="flex items-center gap-4 mb-4">
-                                    <div class="w-14 h-14 rounded-2xl flex items-center justify-center text-2xl font-bold shrink-0 shadow-sm"
-                                         style="background-color: {{ $pengurus['badge_color'] }}15; color: {{ $pengurus['badge_color'] }};">
-                                        <i class="fa-solid {{ $pengurus['icon'] }}"></i>
-                                    </div>
+                                    @if(!empty($pengurus['foto']))
+                                        <img src="{{ asset('storage/' . $pengurus['foto']) }}" alt="{{ $pengurus['nama'] }}"
+                                             class="w-16 h-16 rounded-2xl object-cover border-2 border-white shadow-md shrink-0">
+                                    @else
+                                        <div class="w-16 h-16 rounded-2xl flex items-center justify-center text-2xl font-bold shrink-0 shadow-sm"
+                                             style="background-color: {{ $pengurus['badge_color'] }}15; color: {{ $pengurus['badge_color'] }};">
+                                            <i class="fa-solid {{ $pengurus['icon'] }}"></i>
+                                        </div>
+                                    @endif
                                     <div class="overflow-hidden">
                                         <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md inline-block mb-1"
                                               style="background-color: {{ $pengurus['badge_color'] }}15; color: {{ $pengurus['badge_color'] }};">
@@ -505,10 +626,15 @@
                             <div class="bg-white rounded-xl p-4 border border-slate-200/70 shadow-sm hover:shadow-vuexy-sm transition-all flex flex-col justify-between">
                                 <div>
                                     <div class="flex items-center justify-between mb-3">
-                                        <div class="flex items-center gap-2">
-                                            <div class="w-8 h-8 rounded-lg bg-[#7367F0]/10 text-[#7367F0] font-bold text-xs flex items-center justify-center">
-                                                {{ str_replace('RT ', '', $rtKey) }}
-                                            </div>
+                                        <div class="flex items-center gap-2.5">
+                                            @if(!empty($ketuaRt['foto']))
+                                                <img src="{{ asset('storage/' . $ketuaRt['foto']) }}" alt="{{ $ketuaRt['nama'] ?? $rtKey }}"
+                                                     class="w-9 h-9 rounded-lg object-cover border border-slate-200 shrink-0">
+                                            @else
+                                                <div class="w-9 h-9 rounded-lg bg-[#7367F0]/10 text-[#7367F0] font-bold text-xs flex items-center justify-center shrink-0">
+                                                    {{ str_replace('RT ', '', $rtKey) }}
+                                                </div>
+                                            @endif
                                             <h5 class="font-bold text-sm text-[#4B465C]">{{ $rtKey }}</h5>
                                         </div>
                                         <span class="text-[10px] font-semibold text-slate-400">{{ $rwName }}</span>
@@ -583,36 +709,39 @@
                         </div>
                     </div>
 
-                    {{-- Grid 4 Card Pengurus RT --}}
+                    {{-- Grid Card Pengurus RT --}}
                     <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5 mb-8">
-                        @php
-                            $roles = [
-                                'ketua' => ['badge' => 'Ketua RT', 'color' => '#7367F0'],
-                                'sekretaris' => ['badge' => 'Sekretaris', 'color' => '#00CFDD'],
-                                'bendahara' => ['badge' => 'Bendahara', 'color' => '#28C76F'],
-                                'keamanan' => ['badge' => 'Keamanan', 'color' => '#FF9F43'],
-                            ];
-                        @endphp
-
-                        @foreach ($roles as $roleKey => $roleMeta)
-                            @php $p = $rtPengurus[$roleKey] ?? []; @endphp
+                        @foreach ($rtPengurus['list'] ?? [] as $p)
                             <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-vuexy-sm hover:shadow-vuexy transition-all flex flex-col justify-between group">
                                 <div>
-                                    <div class="flex items-center justify-between mb-3">
+                                    <div class="flex items-center justify-between gap-2 mb-3">
                                         <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md"
-                                              style="background-color: {{ $roleMeta['color'] }}15; color: {{ $roleMeta['color'] }};">
-                                            {{ $roleMeta['badge'] }}
+                                              style="background-color: {{ $p['color'] ?? '#7367F0' }}15; color: {{ $p['color'] ?? '#7367F0' }};">
+                                            {{ $p['badge'] ?? 'Pengurus' }}
                                         </span>
-                                        <div class="w-8 h-8 rounded-lg flex items-center justify-center text-sm"
-                                             style="background-color: {{ $roleMeta['color'] }}15; color: {{ $roleMeta['color'] }};">
+                                        <div class="w-8 h-8 rounded-lg flex items-center justify-center text-sm shrink-0"
+                                             style="background-color: {{ $p['color'] ?? '#7367F0' }}15; color: {{ $p['color'] ?? '#7367F0' }};">
                                             <i class="fa-solid {{ $p['icon'] ?? 'fa-user' }}"></i>
                                         </div>
                                     </div>
 
-                                    <h4 class="text-sm font-bold text-[#4B465C] group-hover:text-[#7367F0] transition-colors mb-0.5">
-                                        {{ $p['nama'] ?? '-' }}
-                                    </h4>
-                                    <p class="text-[11px] font-semibold text-slate-400 mb-2.5">{{ $p['jabatan'] ?? '-' }}</p>
+                                    <div class="flex items-center gap-3 mb-3">
+                                        @if(!empty($p['foto']))
+                                            <img src="{{ asset('storage/' . $p['foto']) }}" alt="{{ $p['nama'] ?? 'Pengurus' }}"
+                                                 class="w-14 h-14 rounded-2xl object-cover border border-slate-200 shadow-sm shrink-0">
+                                        @else
+                                            <div class="w-14 h-14 rounded-2xl flex items-center justify-center text-xl shrink-0"
+                                                 style="background-color: {{ $p['color'] ?? '#7367F0' }}15; color: {{ $p['color'] ?? '#7367F0' }};">
+                                                <i class="fa-solid {{ $p['icon'] ?? 'fa-user' }}"></i>
+                                            </div>
+                                        @endif
+                                        <div class="min-w-0">
+                                            <h4 class="text-sm font-bold text-[#4B465C] group-hover:text-[#7367F0] transition-colors truncate">
+                                                {{ $p['nama'] ?? '-' }}
+                                            </h4>
+                                            <p class="text-[11px] font-semibold text-slate-400 truncate">{{ $p['jabatan'] ?? '-' }}</p>
+                                        </div>
+                                    </div>
 
                                     <p class="text-xs text-slate-400 leading-relaxed mb-4">
                                         {{ $p['deskripsi'] ?? '-' }}
@@ -623,7 +752,7 @@
                                     <span class="text-slate-400 text-[11px]">
                                         <i class="fa-solid fa-phone mr-1"></i>{{ $p['kontak'] ?? '-' }}
                                     </span>
-                                    @if(!empty($p['kontak']))
+                                    @if(!empty($p['kontak']) && $p['kontak'] !== '-')
                                         <a href="https://wa.me/{{ preg_replace('/[^0-9]/', '', $p['kontak']) }}" target="_blank"
                                            class="text-[#28C76F] hover:underline font-bold text-[11px] flex items-center gap-1">
                                             <i class="fa-brands fa-whatsapp text-sm"></i>

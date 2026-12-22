@@ -53,7 +53,8 @@
                 </div>
                 <div>
                     <label class="block text-sm font-medium text-gray-700 mb-1">Email <span
-                            class="text-xs text-gray-400 font-normal">(Opsional — Otomatis: nik@blokc.web.id)</span></label>
+                            class="text-xs text-gray-400 font-normal">(Opsional — Otomatis:
+                            nik@blokc.web.id)</span></label>
                     <input type="email" name="email" value="{{ old('email') }}" placeholder="nik@blokc.web.id"
                         class="w-full rounded-lg border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500">
                 </div>
@@ -193,10 +194,10 @@
                     @else
                         <select name="rt" required
                             class="w-full rounded-lg border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 font-semibold">
-                            <option value="RT 01" {{ old('rt') == 'RT 01' ? 'selected' : '' }}>RT 01 / RW 13</option>
-                            <option value="RT 02" {{ old('rt') == 'RT 02' ? 'selected' : '' }}>RT 02 / RW 13</option>
-                            <option value="RT 03" {{ old('rt') == 'RT 03' ? 'selected' : '' }}>RT 03 / RW 13</option>
-                            <option value="RT 04" {{ old('rt') == 'RT 04' ? 'selected' : '' }}>RT 04 / RW 13</option>
+                            <option value="1" {{ old('rt') == '1' ? 'selected' : '' }}>RT 01</option>
+                            <option value="2" {{ old('rt') == '2' ? 'selected' : '' }}>RT 02</option>
+                            <option value="3" {{ old('rt') == '3' ? 'selected' : '' }}>RT 03</option>
+                            <option value="4" {{ old('rt') == '4' ? 'selected' : '' }}>RT 04</option>
                         </select>
                     @endif
                 </div>

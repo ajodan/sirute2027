@@ -138,8 +138,8 @@
                             </td>
                             <td class="px-6 py-4 whitespace-nowrap">
                                 <span
-                                    class="badge-vuexy-primary text-[10px]">{{ $item->user->rt ?? $item->wargaDetail?->rt ?? 'RT 01' }}
-                                    / RW 13</span>
+                                    class="badge-vuexy-primary text-[10px]">{{ $item->wargaDetail?->kartuKeluarga?->rt ?? $item->wargaDetail?->rt ?? $item->rt ?? 'RT 01' }}
+                                    / {{ $item->wargaDetail?->kartuKeluarga?->rw ?? $item->wargaDetail?->rw ?? 'RW 13' }}</span>
                                 <div class="text-xs font-semibold text-gray-600 mt-0.5">No. Rumah:
                                     {{ $item->wargaDetail?->kartuKeluarga?->no_rumah ?? '-' }}</div>
                             </td>

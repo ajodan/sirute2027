@@ -233,7 +233,7 @@
                     @forelse($dptList as $index => $warga)
                     @php
                         $noUrut  = ($dptList->currentPage() - 1) * $dptList->perPage() + $index + 1;
-                        $usia    = $warga->tanggal_lahir ? \Carbon\Carbon::parse($warga->tanggal_lahir)->diffInYears($tanggalHariH) : '-';
+                        $usia    = $warga->tanggal_lahir ? (int) \Carbon\Carbon::parse($warga->tanggal_lahir)->diffInYears($tanggalHariH) : '-';
                         $sudahKawin = in_array($warga->statusPerkawinan?->nama ?? '', ['Kawin', 'Cerai Hidup', 'Cerai Mati']);
                         $eligibleKarenaUsia  = is_numeric($usia) && $usia >= 17;
                         $eligibleKarenaKawin = $sudahKawin;
@@ -308,7 +308,7 @@
                         @if($isRwScope && !$rtFilter)
                         <td class="px-4 py-3 text-center whitespace-nowrap">
                             <span class="text-xs font-bold text-[#7367F0] px-2.5 py-0.5 rounded-full bg-[#7367F0]/10">
-                                {{ $warga->rt ?? '-' }}
+                                {{ $warga->kartuKeluarga?->rt ?? $warga->rt ?? '-' }}
                             </span>
                         </td>
                         @endif

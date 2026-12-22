@@ -21,6 +21,8 @@ Route::get('/pengumuman-publik', [\App\Http\Controllers\PublicController::class,
 Route::get('/agenda-publik', [\App\Http\Controllers\PublicController::class, 'agenda'])->name('public.agenda');
 Route::get('/transparansi-kas', [\App\Http\Controllers\PublicController::class, 'transparansi'])->name('public.transparansi');
 Route::get('/bank-sampah', [\App\Http\Controllers\PublicController::class, 'bankSampah'])->name('public.bank-sampah');
+Route::get('/berita', [\App\Http\Controllers\PublicController::class, 'berita'])->name('public.berita');
+Route::get('/berita/{slug}', [\App\Http\Controllers\PublicController::class, 'beritaShow'])->name('public.berita.show');
 Route::get('/umkm-publik', [\App\Http\Controllers\PublicController::class, 'umkm'])->name('public.umkm');
 
 
@@ -86,12 +88,20 @@ Route::middleware(['auth', 'role:admin|bendahara|bendahara_rt|superadmin|warga']
 Route::middleware(['auth', 'role:superadmin'])->prefix('admin')->name('admin.')->group(function () {
     Route::get('master', [\App\Http\Controllers\Admin\MasterDataController::class, 'index'])->name('master.index');
     Route::post('master', [\App\Http\Controllers\Admin\MasterDataController::class, 'store'])->name('master.store');
+    Route::put('master/{type}/{id}', [\App\Http\Controllers\Admin\MasterDataController::class, 'update'])->name('master.update');
     Route::delete('master/{type}/{id}', [\App\Http\Controllers\Admin\MasterDataController::class, 'destroy'])->name('master.destroy');
+
+    // Master Banner Halaman Depan
+    Route::post('master-banner', [\App\Http\Controllers\Admin\MasterDataController::class, 'storeBanner'])->name('master.banner.store');
+    Route::put('master-banner/{banner}', [\App\Http\Controllers\Admin\MasterDataController::class, 'updateBanner'])->name('master.banner.update');
+    Route::delete('master-banner/{banner}', [\App\Http\Controllers\Admin\MasterDataController::class, 'destroyBanner'])->name('master.banner.destroy');
 });
 
 
 Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->group(function () {
     Route::resource('pengumuman', \App\Http\Controllers\Admin\PengumumanController::class);
+    Route::resource('berita', \App\Http\Controllers\Admin\BeritaController::class);
+    Route::resource('pengurus', \App\Http\Controllers\Admin\PengurusController::class)->parameters(['pengurus' => 'pengurus']);
     Route::resource('agenda', \App\Http\Controllers\Admin\AgendaController::class);
     Route::resource('surat', \App\Http\Controllers\Admin\SuratController::class)->only(['index', 'update']);
     Route::resource('aspirasi', \App\Http\Controllers\Admin\AspirasiController::class)->only(['index', 'update']);

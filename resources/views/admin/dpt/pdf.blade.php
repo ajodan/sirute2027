@@ -207,7 +207,7 @@
             @forelse($dptList as $index => $warga)
             @php
                 $usia = $warga->tanggal_lahir
-                    ? \Carbon\Carbon::parse($warga->tanggal_lahir)->diffInYears($tanggalHariH)
+                    ? (int) \Carbon\Carbon::parse($warga->tanggal_lahir)->diffInYears($tanggalHariH)
                     : '-';
                 $jk   = $warga->jenis_kelamin === 'Laki-laki' ? 'L' : ($warga->jenis_kelamin === 'Perempuan' ? 'P' : '-');
             @endphp
@@ -224,7 +224,7 @@
                 <td class="center" style="font-weight:bold; color:{{ $jk === 'L' ? '#0077aa' : '#cc3344' }};">{{ $jk }}</td>
                 <td class="center">{{ $warga->statusPerkawinan?->nama ?? '-' }}</td>
                 <td>{{ $warga->pekerjaan?->nama ?? '-' }}</td>
-                <td class="center" style="font-weight:bold; color:#7367F0;">{{ $warga->rt ?? '-' }}/RW 13</td>
+                <td class="center" style="font-weight:bold; color:#7367F0;">{{ $warga->kartuKeluarga?->rt ?? $warga->rt ?? '-' }}/{{ $warga->kartuKeluarga?->rw ?? $warga->rw ?? 'RW 13' }}</td>
             </tr>
             @empty
             <tr>

@@ -106,7 +106,7 @@
                             </span>
                         </td>
                         <td class="px-6 py-4 whitespace-nowrap">
-                            <span class="badge-vuexy-primary text-[10px]">{{ $item->rt ?? $item->user->rt ?? 'RT 01' }} / RW 13</span>
+                            <span class="badge-vuexy-primary text-[10px]">{{ $item->kartuKeluarga?->rt ?? $item->rt ?? $item->user?->rt ?? 'RT 01' }} / {{ $item->kartuKeluarga?->rw ?? $item->rw ?? 'RW 13' }}</span>
                         </td>
                         <td class="px-6 py-4 whitespace-nowrap text-sm font-bold text-gray-800">
                             No. {{ $item->kartuKeluarga->no_rumah ?? '-' }}

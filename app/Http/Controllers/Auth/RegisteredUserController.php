@@ -50,26 +50,39 @@ class RegisteredUserController extends Controller
         $cleanUsername = preg_replace('/[^a-zA-Z0-9_\-]/', '', $request->username ?: $request->no_kk);
         $emailValue = $request->filled('email') ? $request->email : (strtolower($cleanUsername) . '@blokc.web.id');
 
-        $user = User::create([
-            'fullname' => $request->fullname,
-            'username' => $request->username,
-            'email' => $emailValue,
-            'password' => Hash::make($rawPassword),
-            'role_id' => $roleWarga->id,
-            'no_hp' => $request->no_hp,
-            'status_aktif' => 'nonaktif', // Pending RT verification
-            'rt' => $request->rt,
-        ]);
+        $user = \Illuminate\Support\Facades\DB::transaction(function () use ($request, $roleWarga, $emailValue, $rawPassword) {
+            $user = User::create([
+                'fullname' => $request->fullname,
+                'username' => $request->username,
+                'email' => $emailValue,
+                'password' => Hash::make($rawPassword),
+                'role_id' => $roleWarga->id,
+                'no_hp' => $request->no_hp,
+                'status_aktif' => 'nonaktif', // Pending RT verification
+                'rt' => $request->rt,
+            ]);
 
+            $kartuKeluarga = \App\Models\KartuKeluarga::firstOrCreate(
+                ['no_kk' => $request->no_kk],
+                [
+                    'no_rumah' => $request->blok_rumah,
+                    'rt' => $request->rt,
+                    'rw' => 'RW 13',
+                    'kepala_keluarga_user_id' => $user->id,
+                ]
+            );
 
-        \App\Models\WargaDetail::create([
-            'user_id' => $user->id,
-            'no_kk' => $request->no_kk,
-            'blok_rumah' => $request->blok_rumah,
-            'status_warga' => 'aktif',
-            'rw' => 'RW 13',
-            'rt' => $request->rt,
-        ]);
+            \App\Models\WargaDetail::create([
+                'user_id' => $user->id,
+                'kartu_keluarga_id' => $kartuKeluarga->id,
+                'no_kk' => $request->no_kk,
+                'status_warga' => 'aktif',
+                'rw' => 'RW 13',
+                'rt' => $request->rt,
+            ]);
+
+            return $user;
+        });
 
 
         event(new Registered($user));

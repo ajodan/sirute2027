@@ -11,6 +11,9 @@ use App\Models\Pekerjaan;
 use App\Models\Pendidikan;
 use App\Models\StatusPenduduk;
 use App\Models\JenisDokumen;
+use App\Models\Banner;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\Storage;
 
 class MasterDataController extends Controller
 {
@@ -23,6 +26,9 @@ class MasterDataController extends Controller
         $pendidikans = Pendidikan::all();
         $statusPenduduks = StatusPenduduk::all();
         $jenisDokumens = JenisDokumen::all();
+        $banners = Schema::hasTable('banners')
+            ? Banner::orderBy('urutan')->latest('id')->get()
+            : collect();
 
         return view('admin.master.index', compact(
             'agamas',
@@ -31,8 +37,23 @@ class MasterDataController extends Controller
             'pekerjaans',
             'pendidikans',
             'statusPenduduks',
-            'jenisDokumens'
+            'jenisDokumens',
+            'banners'
         ));
+    }
+
+    private function resolveModel(string $type): string
+    {
+        return match ($type) {
+            'agama' => Agama::class,
+            'status_perkawinan' => StatusPerkawinan::class,
+            'hubungan_keluarga' => HubunganKeluarga::class,
+            'pekerjaan' => Pekerjaan::class,
+            'pendidikan' => Pendidikan::class,
+            'status_penduduk' => StatusPenduduk::class,
+            'jenis_dokumen' => JenisDokumen::class,
+            default => abort(404, 'Tipe data master tidak ditemukan.'),
+        };
     }
 
     public function store(Request $request)
@@ -43,63 +64,109 @@ class MasterDataController extends Controller
             'keterangan' => 'nullable|string|max:255',
         ]);
 
-        $type = $request->type;
-        $nama = $request->nama;
-        $keterangan = $request->keterangan;
+        $modelClass = $this->resolveModel($request->type);
+        $data = ['nama' => $request->nama];
 
-        switch ($type) {
-            case 'agama':
-                Agama::create(['nama' => $nama]);
-                break;
-            case 'status_perkawinan':
-                StatusPerkawinan::create(['nama' => $nama]);
-                break;
-            case 'hubungan_keluarga':
-                HubunganKeluarga::create(['nama' => $nama]);
-                break;
-            case 'pekerjaan':
-                Pekerjaan::create(['nama' => $nama]);
-                break;
-            case 'pendidikan':
-                Pendidikan::create(['nama' => $nama]);
-                break;
-            case 'status_penduduk':
-                StatusPenduduk::create(['nama' => $nama]);
-                break;
-            case 'jenis_dokumen':
-                JenisDokumen::create(['nama' => $nama, 'keterangan' => $keterangan]);
-                break;
+        if ($request->type === 'jenis_dokumen') {
+            $data['keterangan'] = $request->keterangan;
         }
+
+        $modelClass::create($data);
 
         return back()->with('success', 'Data Master berhasil ditambahkan.');
     }
 
-    public function destroy(Request $request, $type, $id)
+    public function update(Request $request, string $type, $id)
     {
-        switch ($type) {
-            case 'agama':
-                Agama::destroy($id);
-                break;
-            case 'status_perkawinan':
-                StatusPerkawinan::destroy($id);
-                break;
-            case 'hubungan_keluarga':
-                HubunganKeluarga::destroy($id);
-                break;
-            case 'pekerjaan':
-                Pekerjaan::destroy($id);
-                break;
-            case 'pendidikan':
-                Pendidikan::destroy($id);
-                break;
-            case 'status_penduduk':
-                StatusPenduduk::destroy($id);
-                break;
-            case 'jenis_dokumen':
-                JenisDokumen::destroy($id);
-                break;
+        $modelClass = $this->resolveModel($type);
+
+        $request->validate([
+            'nama' => 'required|string|max:100',
+            'keterangan' => 'nullable|string|max:255',
+        ]);
+
+        $item = $modelClass::findOrFail($id);
+        $data = ['nama' => $request->nama];
+
+        if ($type === 'jenis_dokumen') {
+            $data['keterangan'] = $request->keterangan;
         }
 
+        $item->update($data);
+
+        return back()->with('success', 'Data Master berhasil diperbarui.');
+    }
+
+    public function destroy(Request $request, $type, $id)
+    {
+        $modelClass = $this->resolveModel($type);
+        $modelClass::destroy($id);
+
         return back()->with('success', 'Data Master berhasil dihapus.');
+    }
+
+    public function storeBanner(Request $request)
+    {
+        $validated = $request->validate([
+            'judul' => 'nullable|string|max:150',
+            'deskripsi' => 'nullable|string|max:255',
+            'link' => 'nullable|string|max:255',
+            'urutan' => 'nullable|integer|min:0',
+            'gambar' => 'required|image|mimes:jpg,jpeg,png,webp|max:4096',
+        ]);
+
+        $gambarPath = $request->file('gambar')->store('banners', 'public');
+
+        Banner::create([
+            'judul' => $validated['judul'] ?? null,
+            'deskripsi' => $validated['deskripsi'] ?? null,
+            'link' => $validated['link'] ?? null,
+            'urutan' => $validated['urutan'] ?? 0,
+            'is_active' => $request->boolean('is_active', true),
+            'gambar' => $gambarPath,
+        ]);
+
+        return back()->with('success', 'Banner berhasil ditambahkan.');
+    }
+
+    public function updateBanner(Request $request, Banner $banner)
+    {
+        $validated = $request->validate([
+            'judul' => 'nullable|string|max:150',
+            'deskripsi' => 'nullable|string|max:255',
+            'link' => 'nullable|string|max:255',
+            'urutan' => 'nullable|integer|min:0',
+            'gambar' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:4096',
+        ]);
+
+        $gambarPath = $banner->gambar;
+        if ($request->hasFile('gambar')) {
+            if ($banner->gambar && Storage::disk('public')->exists($banner->gambar)) {
+                Storage::disk('public')->delete($banner->gambar);
+            }
+            $gambarPath = $request->file('gambar')->store('banners', 'public');
+        }
+
+        $banner->update([
+            'judul' => $validated['judul'] ?? null,
+            'deskripsi' => $validated['deskripsi'] ?? null,
+            'link' => $validated['link'] ?? null,
+            'urutan' => $validated['urutan'] ?? 0,
+            'is_active' => $request->has('is_active'),
+            'gambar' => $gambarPath,
+        ]);
+
+        return back()->with('success', 'Banner berhasil diperbarui.');
+    }
+
+    public function destroyBanner(Banner $banner)
+    {
+        if ($banner->gambar && Storage::disk('public')->exists($banner->gambar)) {
+            Storage::disk('public')->delete($banner->gambar);
+        }
+
+        $banner->delete();
+
+        return back()->with('success', 'Banner berhasil dihapus.');
     }
 }

@@ -35,7 +35,7 @@
             </div>
             <div>
                 <span class="text-xs text-indigo-100 uppercase tracking-wider font-semibold">Wilayah RT / RW</span>
-                <h3 class="text-lg font-bold mt-1">{{ $kepalaKeluarga->rt ?? 'RT 01' }} / RW 13</h3>
+                <h3 class="text-lg font-bold mt-1">{{ $kepalaKeluarga->kartuKeluarga?->rt ?? $kepalaKeluarga->rt ?? 'RT 01' }} / {{ $kepalaKeluarga->kartuKeluarga?->rw ?? $kepalaKeluarga->rw ?? 'RW 13' }}</h3>
                 <p class="text-xs text-indigo-100 mt-0.5">No. Rumah: {{ $kepalaKeluarga->kartuKeluarga->no_rumah ?? '-' }}</p>
             </div>
             <div>

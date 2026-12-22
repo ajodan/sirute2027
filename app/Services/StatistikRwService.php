@@ -12,6 +12,8 @@ use App\Models\Pengeluaran;
 use App\Models\BankSampah;
 use App\Models\BankSampahKategori;
 use App\Models\PenarikanBankSampah;
+use App\Models\Pengurus;
+use Illuminate\Support\Facades\Schema;
 use Carbon\Carbon;
 
 class StatistikRwService
@@ -53,60 +55,33 @@ class StatistikRwService
     }
 
     /**
-     * Hitung total Kartu Keluarga (Kepala Keluarga) untuk seluruh RW.
+     * Hitung total Kepala Keluarga berdasarkan Hubungan Keluarga = Kepala Keluarga untuk seluruh RW.
      */
     public function countKkForRw(): int
     {
-        $emptyRtKk = KartuKeluarga::whereNull('rt')->orWhere('rt', '')->get();
-        foreach ($emptyRtKk as $kk) {
-            $matchedRt = WargaDetail::where('no_kk', $kk->no_kk)->whereNotNull('rt')->value('rt');
-            if ($matchedRt) {
-                $kk->update(['rt' => $matchedRt]);
-            }
+        $kkHeaderIds = HubunganKeluarga::where('nama', 'like', '%Kepala Keluarga%')->pluck('id');
+
+        if ($kkHeaderIds->isEmpty()) {
+            return 0;
         }
 
-        $kkHeaderId = HubunganKeluarga::where('nama', 'like', '%Kepala Keluarga%')->value('id');
-
-        $countByTable = KartuKeluarga::count();
-        $countByKepala = $kkHeaderId
-            ? WargaDetail::where('hubungan_keluarga_id', $kkHeaderId)->count()
-            : 0;
-        $countByUniqueNoKk = WargaDetail::whereNotNull('no_kk')
-            ->where('no_kk', '!=', '')
-            ->pluck('no_kk')
-            ->unique()
-            ->count();
-
-        return max($countByTable, $countByKepala, $countByUniqueNoKk);
+        return WargaDetail::whereIn('hubungan_keluarga_id', $kkHeaderIds)->count();
     }
 
     /**
-     * Hitung total Kartu Keluarga (Kepala Keluarga) untuk RT tertentu.
+     * Hitung total Kepala Keluarga berdasarkan Hubungan Keluarga = Kepala Keluarga untuk RT tertentu.
      */
     public function countKkForRt(string $rt): int
     {
-        $kkHeaderId = HubunganKeluarga::where('nama', 'like', '%Kepala Keluarga%')->value('id');
-        $rtQuery = $this->rtQuery($rt);
+        $kkHeaderIds = HubunganKeluarga::where('nama', 'like', '%Kepala Keluarga%')->pluck('id');
 
-        $countByTable = KartuKeluarga::where(function ($q) use ($rt) {
-            $q->where('rt', $rt)
-                ->orWhereHas('wargaDetails', function ($wd) use ($rt) {
-                    $wd->where('rt', $rt)->orWhereHas('user', fn($u) => $u->where('rt', $rt));
-                });
-        })->count();
+        if ($kkHeaderIds->isEmpty()) {
+            return 0;
+        }
 
-        $countByKepala = $kkHeaderId
-            ? (clone $rtQuery)->where('hubungan_keluarga_id', $kkHeaderId)->count()
-            : 0;
-
-        $countByUniqueNoKk = (clone $rtQuery)
-            ->whereNotNull('no_kk')
-            ->where('no_kk', '!=', '')
-            ->pluck('no_kk')
-            ->unique()
+        return $this->rtQuery($rt)
+            ->whereIn('hubungan_keluarga_id', $kkHeaderIds)
             ->count();
-
-        return max($countByTable, $countByKepala, $countByUniqueNoKk);
     }
 
     /**
@@ -335,63 +310,98 @@ class StatistikRwService
         $rwName = $this->rwName;
         $activeRts = $this->activeRts;
 
-        // Ketua RW
-        $settingKetuaRw = Setting::where('setting_key', 'ketua_rw')->value('setting_value');
-        $superadminUser = User::whereHas('role', fn($q) => $q->where('name', 'superadmin'))->first();
-        $ketuaRwName = $settingKetuaRw ?: ($superadminUser?->fullname ?: 'Bpk. H. Riky Ridwan');
-
-        // Bendahara RW
-        $bendaharaRwUser = User::whereHas('role', fn($q) => $q->where('name', 'bendahara'))->first();
-        $bendaharaRwName = $bendaharaRwUser?->fullname ?: 'Ibu Syafiqa Ahmad, S.E.';
-
-        // Pengurus Inti RW
-        $pengurusRw = [
-            [
-                'jabatan' => 'Ketua ' . $rwName,
-                'nama' => $ketuaRwName,
-                'role_badge' => 'Pimpinan RW',
-                'badge_color' => '#7367F0',
-                'deskripsi' => 'Bertanggung jawab atas tata kelola lingkungan, koordinasi seluruh RT (01 - 04), kebijakan wilayah, serta hubungan kemasyarakatan.',
-                'icon' => 'fa-user-tie',
-                'kontak' => $superadminUser?->no_hp ?: '+62 811-9871-976',
-            ],
-            [
-                'jabatan' => 'Sekretaris ' . $rwName,
-                'nama' => 'Bpk. Dimas Prasetyo, S.Kom',
-                'role_badge' => 'Administrasi & Data',
-                'badge_color' => '#00CFDD',
-                'deskripsi' => 'Mengelola persuratan warga, pendataan kependudukan terpadu, arsip dokumen, dan notulensi musyawarah warga.',
-                'icon' => 'fa-file-signature',
-                'kontak' => '+62 812-3456-7891',
-            ],
-            [
-                'jabatan' => 'Bendahara ' . $rwName,
-                'nama' => $bendaharaRwName,
-                'role_badge' => 'Keuangan RW',
-                'badge_color' => '#28C76F',
-                'deskripsi' => 'Mengelola pencatatan iuran terpadu, alokasi belanja operasional lingkungan, dan transparansi laporan kas berkala.',
-                'icon' => 'fa-calculator',
-                'kontak' => $bendaharaRwUser?->no_hp ?: '+62 812-3456-7892',
-            ],
-            [
-                'jabatan' => 'Sie Keamanan & Ronda ' . $rwName,
-                'nama' => 'Bpk. Agus Santoso',
-                'role_badge' => 'Keamanan & Ketertiban',
-                'badge_color' => '#FF9F43',
-                'deskripsi' => 'Mengkoordinasikan pos keamanan terpadu, jadwal siskamling ronda lintas RT, dan kesiapsiagaan ketertiban lingkungan.',
-                'icon' => 'fa-shield-halved',
-                'kontak' => '+62 813-4567-8901',
-            ],
-            [
-                'jabatan' => 'Sie Sosial & Posyandu ' . $rwName,
-                'nama' => 'Ibu Hj. Ratna Sari',
-                'role_badge' => 'Kesehatan & Warga',
-                'badge_color' => '#EA5455',
-                'deskripsi' => 'Mengkoordinasikan kegiatan posyandu balita & lansia, bakti sosial kemasyarakatan, dan kepedulian warga.',
-                'icon' => 'fa-hand-holding-heart',
-                'kontak' => '+62 813-4567-8902',
-            ],
+        $roleMetaMap = [
+            'ketua' => ['badge' => 'Pimpinan', 'color' => '#7367F0', 'icon' => 'fa-user-tie'],
+            'sekretaris' => ['badge' => 'Administrasi & Data', 'color' => '#00CFDD', 'icon' => 'fa-file-signature'],
+            'bendahara' => ['badge' => 'Keuangan', 'color' => '#28C76F', 'icon' => 'fa-calculator'],
+            'keamanan' => ['badge' => 'Keamanan & Ketertiban', 'color' => '#FF9F43', 'icon' => 'fa-shield-halved'],
+            'sosial' => ['badge' => 'Sosial & Warga', 'color' => '#EA5455', 'icon' => 'fa-hand-holding-heart'],
+            'lainnya' => ['badge' => 'Pengurus', 'color' => '#7367F0', 'icon' => 'fa-user'],
         ];
+
+        $hasPengurusTable = Schema::hasTable('penguruses');
+        $dbRwPengurus = $hasPengurusTable
+            ? Pengurus::active()->where('tingkat', 'RW')->get()
+            : collect();
+
+        if ($dbRwPengurus->isNotEmpty()) {
+            $pengurusRw = $dbRwPengurus->map(function ($p) use ($roleMetaMap) {
+                $meta = $roleMetaMap[$p->role_key] ?? $roleMetaMap['lainnya'];
+                return [
+                    'jabatan' => $p->jabatan,
+                    'nama' => $p->nama,
+                    'role_badge' => $meta['badge'],
+                    'badge_color' => $meta['color'],
+                    'deskripsi' => $p->deskripsi ?: 'Pengurus aktif tingkat RW.',
+                    'icon' => $meta['icon'],
+                    'kontak' => $p->kontak ?: '-',
+                    'foto' => $p->foto,
+                ];
+            })->all();
+        } else {
+            // Ketua RW
+            $settingKetuaRw = Setting::where('setting_key', 'ketua_rw')->value('setting_value');
+            $superadminUser = User::whereHas('role', fn($q) => $q->where('name', 'superadmin'))->first();
+            $ketuaRwName = $settingKetuaRw ?: ($superadminUser?->fullname ?: 'Bpk. H. Riky Ridwan');
+
+            // Bendahara RW
+            $bendaharaRwUser = User::whereHas('role', fn($q) => $q->where('name', 'bendahara'))->first();
+            $bendaharaRwName = $bendaharaRwUser?->fullname ?: 'Ibu Syafiqa Ahmad, S.E.';
+
+            // Pengurus Inti RW
+            $pengurusRw = [
+                [
+                    'jabatan' => 'Ketua ' . $rwName,
+                    'nama' => $ketuaRwName,
+                    'role_badge' => 'Pimpinan RW',
+                    'badge_color' => '#7367F0',
+                    'deskripsi' => 'Bertanggung jawab atas tata kelola lingkungan, koordinasi seluruh RT (01 - 04), kebijakan wilayah, serta hubungan kemasyarakatan.',
+                    'icon' => 'fa-user-tie',
+                    'kontak' => $superadminUser?->no_hp ?: '+62 811-9871-976',
+                    'foto' => null,
+                ],
+                [
+                    'jabatan' => 'Sekretaris ' . $rwName,
+                    'nama' => 'Bpk. Dimas Prasetyo, S.Kom',
+                    'role_badge' => 'Administrasi & Data',
+                    'badge_color' => '#00CFDD',
+                    'deskripsi' => 'Mengelola persuratan warga, pendataan kependudukan terpadu, arsip dokumen, dan notulensi musyawarah warga.',
+                    'icon' => 'fa-file-signature',
+                    'kontak' => '+62 812-3456-7891',
+                    'foto' => null,
+                ],
+                [
+                    'jabatan' => 'Bendahara ' . $rwName,
+                    'nama' => $bendaharaRwName,
+                    'role_badge' => 'Keuangan RW',
+                    'badge_color' => '#28C76F',
+                    'deskripsi' => 'Mengelola pencatatan iuran terpadu, alokasi belanja operasional lingkungan, dan transparansi laporan kas berkala.',
+                    'icon' => 'fa-calculator',
+                    'kontak' => $bendaharaRwUser?->no_hp ?: '+62 812-3456-7892',
+                    'foto' => null,
+                ],
+                [
+                    'jabatan' => 'Sie Keamanan & Ronda ' . $rwName,
+                    'nama' => 'Bpk. Agus Santoso',
+                    'role_badge' => 'Keamanan & Ketertiban',
+                    'badge_color' => '#FF9F43',
+                    'deskripsi' => 'Mengkoordinasikan pos keamanan terpadu, jadwal siskamling ronda lintas RT, dan kesiapsiagaan ketertiban lingkungan.',
+                    'icon' => 'fa-shield-halved',
+                    'kontak' => '+62 813-4567-8901',
+                    'foto' => null,
+                ],
+                [
+                    'jabatan' => 'Sie Sosial & Posyandu ' . $rwName,
+                    'nama' => 'Ibu Hj. Ratna Sari',
+                    'role_badge' => 'Kesehatan & Warga',
+                    'badge_color' => '#EA5455',
+                    'deskripsi' => 'Mengkoordinasikan kegiatan posyandu balita & lansia, bakti sosial kemasyarakatan, dan kepedulian warga.',
+                    'icon' => 'fa-hand-holding-heart',
+                    'kontak' => '+62 813-4567-8902',
+                    'foto' => null,
+                ],
+            ];
+        }
 
         // Fallback names per RT
         $defaultKetua = [
@@ -422,6 +432,39 @@ class StatistikRwService
         // Pengurus per RT
         $pengurusPerRt = [];
         foreach ($activeRts as $rtKey) {
+            $dbRtPengurus = $hasPengurusTable
+                ? Pengurus::active()->where('tingkat', 'RT')->where('wilayah', $rtKey)->get()
+                : collect();
+
+            if ($dbRtPengurus->isNotEmpty()) {
+                $mappedList = $dbRtPengurus->map(function ($p) use ($roleMetaMap) {
+                    $meta = $roleMetaMap[$p->role_key] ?? $roleMetaMap['lainnya'];
+                    return [
+                        'role_key' => $p->role_key,
+                        'badge' => $meta['badge'],
+                        'jabatan' => $p->jabatan,
+                        'nama' => $p->nama,
+                        'kontak' => $p->kontak ?: '-',
+                        'deskripsi' => $p->deskripsi ?: 'Pengurus aktif lingkungan.',
+                        'icon' => $meta['icon'],
+                        'color' => $meta['color'],
+                        'foto' => $p->foto,
+                    ];
+                });
+
+                $ketuaRow = $mappedList->firstWhere('role_key', 'ketua') ?? $mappedList->first();
+                $bendaharaRow = $mappedList->firstWhere('role_key', 'bendahara');
+
+                $pengurusPerRt[$rtKey] = [
+                    'rt' => $rtKey,
+                    'rw' => $rwName,
+                    'ketua' => $ketuaRow,
+                    'bendahara' => $bendaharaRow,
+                    'list' => $mappedList->values()->all(),
+                ];
+                continue;
+            }
+
             $adminRtUser = User::whereHas('role', fn($q) => $q->where('name', 'admin'))
                 ->where(function($q) use ($rtKey) {
                     $q->where('rt', $rtKey)->orWhereHas('wargaDetail', fn($wd) => $wd->where('rt', $rtKey));
@@ -434,41 +477,59 @@ class StatistikRwService
 
             $suffix = substr($rtKey, -2);
 
+            $ketuaDefault = [
+                'role_key' => 'ketua',
+                'badge' => 'Ketua RT',
+                'jabatan' => 'Ketua ' . $rtKey,
+                'nama' => $adminRtUser?->fullname ?: ($defaultKetua[$rtKey] ?? 'Ketua ' . $rtKey),
+                'kontak' => $adminRtUser?->no_hp ?: '+62 812-9900-' . $suffix . '01',
+                'deskripsi' => 'Memimpin tata kelola lingkungan ' . $rtKey . ', memfasilitasi kebutuhan warga, dan koordinasi bersama Pengurus ' . $rwName . '.',
+                'icon' => 'fa-user-tie',
+                'color' => '#7367F0',
+                'foto' => null,
+            ];
+            $sekretarisDefault = [
+                'role_key' => 'sekretaris',
+                'badge' => 'Sekretaris',
+                'jabatan' => 'Sekretaris ' . $rtKey,
+                'nama' => $defaultSekretaris[$rtKey] ?? 'Sekretaris ' . $rtKey,
+                'kontak' => '+62 812-9900-' . $suffix . '02',
+                'deskripsi' => 'Pengurusan surat pengantar warga, dokumentasi kegiatan lingkungan, dan administrasi kependudukan di ' . $rtKey . '.',
+                'icon' => 'fa-file-signature',
+                'color' => '#00CFDD',
+                'foto' => null,
+            ];
+            $bendaharaDefault = [
+                'role_key' => 'bendahara',
+                'badge' => 'Bendahara',
+                'jabatan' => 'Bendahara ' . $rtKey,
+                'nama' => $bendaharaRtUser?->fullname ?: ($defaultBendahara[$rtKey] ?? 'Bendahara ' . $rtKey),
+                'kontak' => $bendaharaRtUser?->no_hp ?: '+62 812-9900-' . $suffix . '03',
+                'deskripsi' => 'Pencatatan iuran rutin warga, transparansi kas operasional lingkungan ' . $rtKey . ', dan pelaporan rutin.',
+                'icon' => 'fa-calculator',
+                'color' => '#28C76F',
+                'foto' => null,
+            ];
+            $keamananDefault = [
+                'role_key' => 'keamanan',
+                'badge' => 'Keamanan',
+                'jabatan' => 'Sie Keamanan & Ronda ' . $rtKey,
+                'nama' => $defaultKeamanan[$rtKey] ?? 'Sie Keamanan ' . $rtKey,
+                'kontak' => '+62 812-9900-' . $suffix . '04',
+                'deskripsi' => 'Pengawasan pos ronda lingkungan, ketertiban pemukiman warga ' . $rtKey . ', dan jadwal siskamling.',
+                'icon' => 'fa-shield-halved',
+                'color' => '#FF9F43',
+                'foto' => null,
+            ];
+
             $pengurusPerRt[$rtKey] = [
                 'rt' => $rtKey,
                 'rw' => $rwName,
-                'ketua' => [
-                    'jabatan' => 'Ketua ' . $rtKey,
-                    'nama' => $adminRtUser?->fullname ?: ($defaultKetua[$rtKey] ?? 'Ketua ' . $rtKey),
-                    'kontak' => $adminRtUser?->no_hp ?: '+62 812-9900-' . $suffix . '01',
-                    'deskripsi' => 'Memimpin tata kelola lingkungan ' . $rtKey . ', memfasilitasi kebutuhan warga, dan koordinasi bersama Pengurus ' . $rwName . '.',
-                    'icon' => 'fa-user-tie',
-                    'color' => '#7367F0',
-                ],
-                'sekretaris' => [
-                    'jabatan' => 'Sekretaris ' . $rtKey,
-                    'nama' => $defaultSekretaris[$rtKey] ?? 'Sekretaris ' . $rtKey,
-                    'kontak' => '+62 812-9900-' . $suffix . '02',
-                    'deskripsi' => 'Pengurusan surat pengantar warga, dokumentasi kegiatan lingkungan, dan administrasi kependudukan di ' . $rtKey . '.',
-                    'icon' => 'fa-file-signature',
-                    'color' => '#00CFDD',
-                ],
-                'bendahara' => [
-                    'jabatan' => 'Bendahara ' . $rtKey,
-                    'nama' => $bendaharaRtUser?->fullname ?: ($defaultBendahara[$rtKey] ?? 'Bendahara ' . $rtKey),
-                    'kontak' => $bendaharaRtUser?->no_hp ?: '+62 812-9900-' . $suffix . '03',
-                    'deskripsi' => 'Pencatatan iuran rutin warga, transparansi kas operasional lingkungan ' . $rtKey . ', dan pelaporan rutin.',
-                    'icon' => 'fa-calculator',
-                    'color' => '#28C76F',
-                ],
-                'keamanan' => [
-                    'jabatan' => 'Sie Keamanan & Ronda ' . $rtKey,
-                    'nama' => $defaultKeamanan[$rtKey] ?? 'Sie Keamanan ' . $rtKey,
-                    'kontak' => '+62 812-9900-' . $suffix . '04',
-                    'deskripsi' => 'Pengawasan pos ronda lingkungan, ketertiban pemukiman warga ' . $rtKey . ', dan jadwal siskamling.',
-                    'icon' => 'fa-shield-halved',
-                    'color' => '#FF9F43',
-                ],
+                'ketua' => $ketuaDefault,
+                'sekretaris' => $sekretarisDefault,
+                'bendahara' => $bendaharaDefault,
+                'keamanan' => $keamananDefault,
+                'list' => [$ketuaDefault, $sekretarisDefault, $bendaharaDefault, $keamananDefault],
             ];
         }
 
@@ -612,8 +673,14 @@ class StatistikRwService
     public function rtQuery(string $rt)
     {
         return WargaDetail::where(function ($q) use ($rt) {
-            $q->where('rt', $rt)
-                ->orWhereHas('user', fn($u) => $u->where('rt', $rt));
+            $q->whereHas('kartuKeluarga', fn($k) => $k->where('kartu_keluargas.rt', $rt))
+                ->orWhere(function ($fallback) use ($rt) {
+                    $fallback->whereDoesntHave('kartuKeluarga')
+                        ->where(function ($inner) use ($rt) {
+                            $inner->where('warga_details.rt', $rt)
+                                ->orWhereHas('user', fn($u) => $u->where('users.rt', $rt));
+                        });
+                });
         });
     }
 

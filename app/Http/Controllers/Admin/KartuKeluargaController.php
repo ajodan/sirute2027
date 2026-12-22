@@ -49,17 +49,29 @@ class KartuKeluargaController extends Controller
                 $query->where('warga_details.user_id', $user->id);
             }
         } elseif (in_array($roleId, [3, 5]) && $userRt) {
-            // Pengurus RT: hanya RT setempat
+            // Pengurus RT: hanya RT setempat (prioritaskan relasi kartu_keluargas)
             $query->where(function($q) use ($userRt) {
-                $q->where('warga_details.rt', $userRt)
-                  ->orWhereHas('user', fn($u) => $u->where('rt', $userRt));
+                $q->whereHas('kartuKeluarga', fn($k) => $k->where('rt', $userRt))
+                  ->orWhere(function($fallback) use ($userRt) {
+                      $fallback->whereDoesntHave('kartuKeluarga')
+                          ->where(function($inner) use ($userRt) {
+                              $inner->where('warga_details.rt', $userRt)
+                                    ->orWhereHas('user', fn($u) => $u->where('rt', $userRt));
+                          });
+                  });
             });
             $rtFilter = $userRt;
         } elseif ($rtFilter) {
-            // Superadmin/RW: Filter RT
+            // Superadmin/RW: Filter RT (prioritaskan relasi kartu_keluargas)
             $query->where(function($q) use ($rtFilter) {
-                $q->where('warga_details.rt', $rtFilter)
-                  ->orWhereHas('user', fn($u) => $u->where('rt', $rtFilter));
+                $q->whereHas('kartuKeluarga', fn($k) => $k->where('rt', $rtFilter))
+                  ->orWhere(function($fallback) use ($rtFilter) {
+                      $fallback->whereDoesntHave('kartuKeluarga')
+                          ->where(function($inner) use ($rtFilter) {
+                              $inner->where('warga_details.rt', $rtFilter)
+                                    ->orWhereHas('user', fn($u) => $u->where('rt', $rtFilter));
+                          });
+                  });
             });
         }
 
@@ -90,13 +102,36 @@ class KartuKeluargaController extends Controller
             }
         }
 
-        // Sort by no_rumah
-        $query->leftJoin('kartu_keluargas', 'warga_details.no_kk', '=', 'kartu_keluargas.no_kk')
-              ->select('warga_details.*')
-              ->orderByRaw('LENGTH(kartu_keluargas.no_rumah) ASC')
-              ->orderBy('kartu_keluargas.no_rumah', 'ASC');
+        // Ambil satu ID perwakilan per no_kk agar tidak terjadi tampilan ganda
+        $uniqueIds = (clone $query)
+            ->whereNotNull('warga_details.no_kk')
+            ->where('warga_details.no_kk', '!=', '')
+            ->selectRaw('MIN(warga_details.id) as id')
+            ->groupBy('warga_details.no_kk')
+            ->pluck('id');
 
-        $kartuKeluargas = $query->paginate(15);
+        // Subquery kartu_keluargas unik per no_kk untuk sorting no_rumah tanpa duplikasi baris
+        $kkSortSub = \App\Models\KartuKeluarga::selectRaw('no_kk, MAX(no_rumah) as no_rumah')
+            ->groupBy('no_kk');
+
+        // Sort by no_rumah
+        $kartuKeluargas = WargaDetail::with([
+                'user.tagihans',
+                'kartuKeluarga',
+                'hubunganKeluarga',
+                'agama',
+                'statusPerkawinan',
+                'pekerjaan',
+                'statusPenduduk'
+            ])
+            ->whereIn('warga_details.id', $uniqueIds)
+            ->leftJoinSub($kkSortSub, 'kk_sort', function ($join) {
+                $join->on('warga_details.no_kk', '=', 'kk_sort.no_kk');
+            })
+            ->select('warga_details.*')
+            ->orderByRaw('LENGTH(kk_sort.no_rumah) ASC')
+            ->orderBy('kk_sort.no_rumah', 'ASC')
+            ->paginate(15);
         $statusPenduduks = \App\Models\StatusPenduduk::all();
 
         // Preload counts of family members for each KK

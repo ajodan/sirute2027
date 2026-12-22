@@ -332,11 +332,17 @@ class DptController extends Controller
                 $sp->where('nama', 'Tetap');
             });
 
-        // ── Filter Wilayah RT ─────────────────────────────────────────────
+        // ── Filter Wilayah RT (prioritaskan relasi kartu_keluargas) ───────
         if ($rtFilter) {
             $query->where(function ($q) use ($rtFilter) {
-                $q->where('warga_details.rt', $rtFilter)
-                    ->orWhereHas('user', fn($u) => $u->where('rt', $rtFilter));
+                $q->whereHas('kartuKeluarga', fn($k) => $k->where('kartu_keluargas.rt', $rtFilter))
+                    ->orWhere(function ($fallback) use ($rtFilter) {
+                        $fallback->whereDoesntHave('kartuKeluarga')
+                            ->where(function ($inner) use ($rtFilter) {
+                                $inner->where('warga_details.rt', $rtFilter)
+                                    ->orWhereHas('user', fn($u) => $u->where('users.rt', $rtFilter));
+                            });
+                    });
             });
         }
 

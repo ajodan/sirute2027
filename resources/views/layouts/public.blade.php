@@ -46,7 +46,7 @@
                             class="text-base font-bold text-[#4B465C] tracking-tight group-hover:text-[#7367F0] transition-colors">SiRuTe<span
                                 class="text-[#7367F0]"> RW13</span></span>
                         <span class="block text-[10px] text-slate-400 font-semibold tracking-wider uppercase">Portal
-                            Warga RW 13</span>
+                            RW 13</span>
                     </div>
                 </a>
 
@@ -58,19 +58,24 @@
                     </a>
                     <a href="{{ route('public.statistik') }}"
                         class="px-3.5 py-2 rounded-lg hover:bg-[#7367F0]/10 hover:text-[#7367F0] transition-all {{ request()->routeIs('public.statistik') ? 'bg-[#7367F0]/10 text-[#7367F0]' : '' }}">
-                        Data Statistik
+                        Statistik
                     </a>
                     <a href="{{ route('public.home') }}#profil"
                         class="px-3.5 py-2 rounded-lg hover:bg-[#7367F0]/10 hover:text-[#7367F0] transition-all">
-                        Pengurus RW & RT
+                        Pengurus
+                    </a>
+                    <a href="{{ route('public.berita') }}"
+                        class="px-3.5 py-2 rounded-lg hover:bg-[#7367F0]/10 hover:text-[#7367F0] transition-all {{ request()->routeIs('public.berita*') ? 'bg-[#7367F0]/10 text-[#7367F0]' : '' }}">
+                        Berita
                     </a>
                     <a href="{{ route('public.pengumuman') }}"
                         class="px-3.5 py-2 rounded-lg hover:bg-[#7367F0]/10 hover:text-[#7367F0] transition-all {{ request()->routeIs('public.pengumuman') ? 'bg-[#7367F0]/10 text-[#7367F0]' : '' }}">
                         Pengumuman
                     </a>
+
                     <a href="{{ route('public.agenda') }}"
                         class="px-3.5 py-2 rounded-lg hover:bg-[#7367F0]/10 hover:text-[#7367F0] transition-all {{ request()->routeIs('public.agenda') ? 'bg-[#7367F0]/10 text-[#7367F0]' : '' }}">
-                        Agenda & Kegiatan
+                        Agenda
                     </a>
                     <a href="{{ route('public.bank-sampah') }}"
                         class="px-3.5 py-2 rounded-lg hover:bg-[#7367F0]/10 hover:text-[#7367F0] transition-all {{ request()->routeIs('public.bank-sampah') ? 'bg-[#7367F0]/10 text-[#7367F0]' : '' }}">
@@ -131,6 +136,9 @@
                 <a href="{{ route('public.pengumuman') }}" @click="mobileOpen = false"
                     class="block px-4 py-2.5 rounded-xl hover:bg-[#7367F0]/10 hover:text-[#7367F0]">Pengumuman
                     Publik</a>
+                <a href="{{ route('public.berita') }}" @click="mobileOpen = false"
+                    class="block px-4 py-2.5 rounded-xl hover:bg-[#7367F0]/10 hover:text-[#7367F0] {{ request()->routeIs('public.berita*') ? 'bg-[#7367F0]/10 text-[#7367F0]' : '' }}">Berita
+                    Warga</a>
                 <a href="{{ route('public.agenda') }}" @click="mobileOpen = false"
                     class="block px-4 py-2.5 rounded-xl hover:bg-[#7367F0]/10 hover:text-[#7367F0]">Agenda &
                     Kegiatan</a>
@@ -195,6 +203,8 @@
                                 class="hover:text-[#7367F0] transition-colors">Statistik Kependudukan RW & RT</a></li>
                         <li><a href="{{ route('public.pengumuman') }}"
                                 class="hover:text-[#7367F0] transition-colors">Pengumuman Terbaru</a></li>
+                        <li><a href="{{ route('public.berita') }}" class="hover:text-[#7367F0] transition-colors">Berita
+                                & Kabar Warga</a></li>
                         <li><a href="{{ route('public.agenda') }}" class="hover:text-[#7367F0] transition-colors">Agenda
                                 Kegiatan RT</a></li>
                         <li><a href="{{ route('public.bank-sampah') }}"
@@ -210,7 +220,8 @@
                     <ul class="space-y-2 text-xs text-slate-500 font-medium">
                         <li><span class="hover:text-[#7367F0] transition-colors">Pengajuan Surat Pengantar</span></li>
                         <li><span class="hover:text-[#7367F0] transition-colors">Pembayaran Iuran Online</span></li>
-                        <li><a href="{{ route('public.bank-sampah') }}" class="hover:text-[#7367F0] transition-colors">Bank Sampah Digital</a></li>
+                        <li><a href="{{ route('public.bank-sampah') }}"
+                                class="hover:text-[#7367F0] transition-colors">Bank Sampah Digital</a></li>
                         <li><span class="hover:text-[#7367F0] transition-colors">Posyandu Balita & Lansia</span></li>
                         <li><span class="hover:text-[#7367F0] transition-colors">Jadwal Ronda & Siskamling</span></li>
                     </ul>

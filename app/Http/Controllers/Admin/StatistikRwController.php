@@ -21,7 +21,7 @@ class StatistikRwController extends Controller
     {
         $user = auth()->user();
         $roleName = $user->role->name ?? '';
-        $userRt = $user->rt ?? $user->wargaDetail?->rt ?? null;
+        $userRt = $user->wargaDetail?->kartuKeluarga?->rt ?? $user->rt ?? $user->wargaDetail?->rt ?? null;
 
         // Role-role yang punya scope RW (Superadmin & Bendahara RW):
         $isRwScope = in_array($roleName, ['superadmin', 'bendahara']);
@@ -71,7 +71,7 @@ class StatistikRwController extends Controller
         $activeRts = $this->statistikService->getActiveRts();
 
         if (!in_array($roleName, ['superadmin', 'bendahara'])) {
-            $userRt = $user->rt ?? $user->wargaDetail?->rt ?? null;
+            $userRt = $user->wargaDetail?->kartuKeluarga?->rt ?? $user->rt ?? $user->wargaDetail?->rt ?? null;
             $rt = $userRt ?? $activeRts[0];
         }
 

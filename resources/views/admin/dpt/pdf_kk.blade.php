@@ -186,7 +186,7 @@
             $kepalaKeluarga = $members->firstWhere('hubunganKeluarga.nama', 'Kepala Keluarga') ?? $members->first();
             $kkData = $members->first()?->kartuKeluarga;
             $namaKepala = $kkData?->kepalaKeluargaUser?->fullname ?? $kepalaKeluarga?->nama ?? '-';
-            $rtWarga = $members->first()?->rt ?? $kepalaKeluarga?->user?->rt ?? 'RT 01';
+            $rtWarga = $kkData?->rt ?? $members->first()?->rt ?? $kepalaKeluarga?->user?->rt ?? 'RT 01';
             $alamatWarga = $kkData?->alamat ?? $kepalaKeluarga?->user?->alamat ?? '-';
         @endphp
 
@@ -218,7 +218,7 @@
                     @foreach($members as $mIdx => $warga)
                         @php
                             $usia = $warga->tanggal_lahir
-                                ? \Carbon\Carbon::parse($warga->tanggal_lahir)->diffInYears($tanggalHariH)
+                                ? (int) \Carbon\Carbon::parse($warga->tanggal_lahir)->diffInYears($tanggalHariH)
                                 : '-';
                             $jk = $warga->jenis_kelamin === 'Laki-laki' ? 'L' : ($warga->jenis_kelamin === 'Perempuan' ? 'P' : '-');
                         @endphp
